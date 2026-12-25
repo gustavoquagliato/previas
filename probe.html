@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do seletor</title>
+<style>
+  body { font: 15px -apple-system, sans-serif; background: #222; color: #ddd; margin: 16px; }
+  table { border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+  td, th { border: 1px solid #555; padding: 4px 6px; text-align: left; }
+</style>
+<h1>Teste do seletor</h1>
+<p>Escolha fotos das duas câmeras, com e sem estrela.</p>
+<input type="file" multiple accept="image/*">
+<p id="total"></p>
+<table><thead><tr><th>Arquivo</th><th>Tipo</th><th>Bytes</th><th>Pixels</th><th>Modelo</th><th>Estrela</th></tr></thead><tbody></tbody></table>
+<script type="module">
+  import { readMeta } from './src/core/meta.js';
+  const body = document.querySelector('tbody');
+  const total = document.querySelector('#total');
+  document.querySelector('input').addEventListener('change', async (event) => {
+    body.replaceChildren();
+    const files = [...event.target.files];
+    for (const [i, file] of files.entries()) {
+      total.textContent = `Lendo ${i + 1} de ${files.length}`;
+      const meta = readMeta(await file.arrayBuffer());
+      let pixels = '?';
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        pixels = `${bitmap.width}×${bitmap.height}`;
+        bitmap.close();
+      } catch {}
+      const row = body.insertRow();
+      for (const value of [file.name, file.type, file.size, pixels, meta.model ?? '—', meta.rating])
+        row.insertCell().textContent = value;
+    }
+    total.textContent = `${files.length} fotos`;
+  });
+</script>
+</html>
