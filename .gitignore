@@ -1,0 +1,5 @@
+*.cube
+*.jpg
+*.heic
+.superpowers/
+.DS_Store
