@@ -1,0 +1,36 @@
+// Renderiza uma foto fora da interface.
+// Recebe {id, blob, recipe, luts, maxSide, seed}; recipe.auto null = medir agora.
+// Responde {id, blob, auto} ou {id, error}.
+import { cropRect, outputSize } from './core/geometry.js';
+import { measure } from './core/auto.js';
+import { renderPixels } from './core/pipeline.js';
+
+async function render({ blob, recipe, luts, maxSide = 2048, seed = 1 }) {
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  try {
+    const rect = cropRect(bitmap.width, bitmap.height, recipe.crop, recipe.angle);
+    const size = outputSize(rect, maxSide);
+    const canvas = new OffscreenCanvas(size.width, size.height);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingQuality = 'high';
+    context.scale(size.width / rect.width, size.height / rect.height);
+    context.translate(bitmap.width / 2 - rect.x, bitmap.height / 2 - rect.y);
+    context.rotate((recipe.angle * Math.PI) / 180);
+    context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+    const image = context.getImageData(0, 0, size.width, size.height);
+    const auto = recipe.auto ?? measure(image);
+    renderPixels(image, { ...recipe, auto }, luts, seed);
+    context.putImageData(image, 0, 0);
+    return { auto, blob: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) };
+  } finally {
+    bitmap.close();
+  }
+}
+
+self.addEventListener('message', async ({ data }) => {
+  try {
+    self.postMessage({ id: data.id, ...(await render(data)) });
+  } catch (error) {
+    self.postMessage({ id: data.id, error: String(error.message ?? error) });
+  }
+});
