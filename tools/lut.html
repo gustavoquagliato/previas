@@ -6,13 +6,13 @@
 <h1>Gerar LUT a partir do preset</h1>
 <p>1. Baixe a imagem de teste e importe no Lightroom.</p>
 <button id="hald">Baixar imagem de teste</button>
-<p>2. Aplique o preset. Desligue vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática e o filtro embutido.</p>
+<p>2. Aplique o preset. Desligue vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática, o filtro embutido e a nitidez de saída na exportação.</p>
 <p>3. Exporte em JPEG, sRGB, qualidade 100, tamanho original. Escolha o arquivo exportado:</p>
 <p><label>Nome do .cube <input id="name" value="colorido"></label></p>
 <input id="file" type="file" accept="image/jpeg,image/png">
 <p id="status" role="status"></p>
 <script type="module">
-  import { haldImage, lutFromHald, toCube } from '../src/core/lut.js';
+  import { haldImage, lutFromHald, toCube, haldDirt } from '../src/core/lut.js';
   const download = (blob, name) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -35,10 +35,14 @@
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       const context = canvas.getContext('2d', { willReadFrequently: true });
       context.drawImage(bitmap, 0, 0);
-      const cube = toCube(lutFromHald(context.getImageData(0, 0, bitmap.width, bitmap.height)));
+      const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      const cube = toCube(lutFromHald(pixels));
+      const dirt = haldDirt(pixels);
       const name = `${document.querySelector('#name').value || 'lut'}.cube`;
       download(new Blob([cube]), name);
-      status.textContent = `${name} gerado.`;
+      status.textContent = dirt > 2
+        ? `${name} gerado, mas os blocos vieram sujos (${dirt.toFixed(1)}). Confira se grão, textura, claridade e nitidez estão desligados e exporte de novo.`
+        : `${name} gerado.`;
     } catch (error) {
       status.textContent = error.message;
     }

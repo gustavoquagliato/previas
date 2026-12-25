@@ -6,10 +6,19 @@ export function accepts(meta) {
   return CAMERAS.includes(meta.model) && meta.rating >= 1;
 }
 
-export function readMeta(buf) {
-  const meta = { model: null, rating: 0, takenAt: null };
+// Diagnóstico para o teste do seletor: o que chegou no arquivo.
+export function inspect(buf) {
+  const found = { exif: false, xmp: false, ratingText: null };
+  for (const { kind, body } of segments(buf)) {
+    found[kind] = true;
+    if (kind === 'xmp') found.ratingText ??= latin.decode(body).match(/.{0,12}Rating.{0,16}/s)?.[0] ?? null;
+  }
+  return found;
+}
+
+function* segments(buf) {
   const b = new Uint8Array(buf);
-  if (b[0] !== 0xff || b[1] !== 0xd8) return meta;
+  if (b[0] !== 0xff || b[1] !== 0xd8) return;
   let at = 2;
   while (at + 4 <= b.length && b[at] === 0xff && b[at + 1] !== 0xda && b[at + 1] !== 0xd9) {
     const length = (b[at + 2] << 8) | b[at + 3];
@@ -17,16 +26,24 @@ export function readMeta(buf) {
     if (b[at + 1] === 0xe1) {
       const body = b.subarray(at + 4, at + 2 + length);
       const head = latin.decode(body.subarray(0, 29));
-      if (head.startsWith('Exif\0\0')) readExif(body.subarray(6), meta);
-      else if (head.startsWith('http://ns.adobe.com/xap/1.0/')) readXmp(latin.decode(body), meta);
+      if (head.startsWith('Exif\0\0')) yield { kind: 'exif', body };
+      else if (head.startsWith('http://ns.adobe.com/xap/1.0/')) yield { kind: 'xmp', body };
     }
     at += 2 + length;
+  }
+}
+
+export function readMeta(buf) {
+  const meta = { model: null, rating: 0, takenAt: null };
+  for (const { kind, body } of segments(buf)) {
+    if (kind === 'exif') readExif(body.subarray(6), meta);
+    else readXmp(latin.decode(body), meta);
   }
   return meta;
 }
 
 function readXmp(xml, meta) {
-  const found = xml.match(/xmp:Rating(?:="|>)\s*(-?\d+)/);
+  const found = xml.match(/\b(?:xmp|xap):Rating\s*(?:=\s*["']|>)\s*(-?\d+)/);
   if (found) meta.rating = Number(found[1]);
 }
 

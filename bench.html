@@ -13,6 +13,7 @@
 <p>Deixe o bloqueio automático em Nunca e não saia desta tela.</p>
 <label>LUT colorida (.cube) <input id="color" type="file"></label>
 <label>LUT PB (.cube) <input id="bw" type="file"></label>
+<label><input id="noAuto" type="checkbox"> Sem correção automática (para comparar a cor com o Lightroom)</label>
 <label><input id="asBw" type="checkbox"> Gerar em PB, com grão</label>
 <label>Fotos (até 100) <input id="photos" type="file" accept="image/*" multiple></label>
 <button id="go">Rodar teste</button>
@@ -47,6 +48,8 @@
     try {
       const luts = { color: parseCube(await color.text()), bw: parseCube(await bw.text()) };
       const recipe = { ...defaultRecipe($('asBw').checked), auto: null };
+      if ($('noAuto').checked) recipe.auto = { ev: 0, gains: [1, 1, 1] };
+      let firstError = '';
       const start = performance.now();
       let failed = 0;
       for (const [i, blob] of photos.entries()) {
@@ -63,11 +66,12 @@
           }
         } catch (error) {
           failed++;
+          firstError ||= `${blob.name}: ${error.message}`;
           console.error(blob.name, error);
         }
       }
       const total = (performance.now() - start) / 1000;
-      status.textContent = `${photos.length - failed} prontas, ${failed} com erro. Total ${total.toFixed(1)} s, ${(total / photos.length).toFixed(2)} s por foto.`;
+      status.textContent = `${photos.length - failed} prontas, ${failed} com erro. Total ${total.toFixed(1)} s, ${(total / photos.length).toFixed(2)} s por foto.` + (firstError ? ` Primeiro erro: ${firstError}` : '');
       localStorage.removeItem('bench');
     } catch (error) {
       status.textContent = error.message;

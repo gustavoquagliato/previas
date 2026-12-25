@@ -5,13 +5,18 @@ import { cropRect, outputSize } from './core/geometry.js';
 import { measure } from './core/auto.js';
 import { renderPixels } from './core/pipeline.js';
 
+// Um só canvas para todas as fotos: o Safari limita a memória de canvas.
+const canvas = new OffscreenCanvas(1, 1);
+
 async function render({ blob, recipe, luts, maxSide = 2048, seed = 1 }) {
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {
     const rect = cropRect(bitmap.width, bitmap.height, recipe.crop, recipe.angle);
     const size = outputSize(rect, maxSide);
-    const canvas = new OffscreenCanvas(size.width, size.height);
+    canvas.width = size.width; // redefinir o tamanho também limpa o estado
+    canvas.height = size.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Sem memória para o canvas.');
     context.imageSmoothingQuality = 'high';
     context.scale(size.width / rect.width, size.height / rect.height);
     context.translate(bitmap.width / 2 - rect.x, bitmap.height / 2 - rect.y);

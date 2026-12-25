@@ -8,10 +8,21 @@ const smoothstep = (a, b, x) => {
 };
 const luma = (px, i) => (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
 
+// Ao clarear, os claros são comprimidos a partir deste ponto em vez de estourar.
+const KNEE = 0.6;
+
+function gainCurve(x, gain) {
+  const y = x * gain;
+  if (gain <= 1 || y <= KNEE) return Math.min(1, y);
+  const t = (y - KNEE) / (gain - KNEE);
+  const slope = (gain - KNEE) / (1 - KNEE);
+  return KNEE + ((1 - KNEE) * slope * t) / (1 + (slope - 1) * t);
+}
+
 // Multiplica cada canal em luz linear.
 export function applyGains(image, gains) {
   const tables = gains.map((gain) =>
-    Uint8ClampedArray.from({ length: 256 }, (_, v) => toSrgb(Math.min(1, toLinear(v / 255) * gain)) * 255));
+    Uint8ClampedArray.from({ length: 256 }, (_, v) => toSrgb(gainCurve(toLinear(v / 255), gain)) * 255));
   const px = image.data;
   for (let i = 0; i < px.length; i += 4)
     for (let c = 0; c < 3; c++) px[i + c] = tables[c][px[i + c]];

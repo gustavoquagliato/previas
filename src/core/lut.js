@@ -38,6 +38,26 @@ export function lutFromHald(image, size = 33) {
   return { size, data };
 }
 
+// Quanto a exportação sujou os blocos (grão, textura, nitidez), em níveis de 0 a 255.
+export function haldDirt(image, size = 33) {
+  const cols = columns(size);
+  let total = 0;
+  for (let i = 0; i < size ** 3; i++) {
+    const values = [], all = [];
+    for (let y = 0; y < CELL; y++)
+      for (let x = 0; x < CELL; x++) {
+        const px = ((Math.floor(i / cols) * CELL + y) * image.width + (i % cols) * CELL + x) * 4;
+        const v = (image.data[px] + image.data[px + 1] + image.data[px + 2]) / 3;
+        all.push(v);
+        if (x >= 2 && x < 6 && y >= 2 && y < 6) values.push(v);
+      }
+    const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+    const centre = mean(values);
+    total += mean(values.map((v) => Math.abs(v - centre))) + Math.abs(centre - mean(all));
+  }
+  return total / size ** 3;
+}
+
 export function toCube({ size, data }) {
   const lines = [`LUT_3D_SIZE ${size}`];
   for (let i = 0; i < data.length; i += 3)

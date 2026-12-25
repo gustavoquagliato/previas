@@ -10,12 +10,12 @@ Resultado: pendente
 
 ## 2. LUT dos presets
 
-Importar `teste-de-cores.png` no Lightroom. Aplicar o preset e desligar vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática e o filtro embutido. Exportar em JPEG, sRGB, qualidade 100, tamanho original. Fazer uma vez com o Base e outra com o PB.
+Importar `teste-de-cores.png` no Lightroom. Aplicar o preset e desligar vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática, o filtro embutido e a nitidez de saída. Exportar em JPEG, sRGB, qualidade 100, tamanho original. Fazer uma vez com o Base e outra com o PB.
 
 Resultado: pendente
 
 ## 3. Velocidade e cor (bench.html)
 
-No iPhone, com os dois `.cube` e 100 fotos. Passa se terminar em até 5 minutos sem recarregar. Comparar 20 prévias de luzes diferentes com o Lightroom: meta de 16 sem correção.
+No iPhone, com os dois `.cube` e 100 fotos. Passa se terminar em até 5 minutos sem recarregar. Para a cor, marcar **Sem correção automática** e comparar 20 prévias com o mesmo JPEG da câmera com o preset no Lightroom. Depois, desmarcar e ver a correção automática: meta de 16 em 20 sem ajuste.
 
 Resultado: pendente

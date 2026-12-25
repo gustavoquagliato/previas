@@ -12,9 +12,9 @@
 <p>Escolha fotos das duas câmeras, com e sem estrela.</p>
 <input type="file" multiple accept="image/*">
 <p id="total"></p>
-<table><thead><tr><th>Arquivo</th><th>Tipo</th><th>Bytes</th><th>Pixels</th><th>Modelo</th><th>Estrela</th></tr></thead><tbody></tbody></table>
+<table><thead><tr><th>Arquivo</th><th>Tipo</th><th>Bytes</th><th>Pixels</th><th>Modelo</th><th>Estrela</th><th>EXIF</th><th>XMP</th><th>Trecho Rating</th></tr></thead><tbody></tbody></table>
 <script type="module">
-  import { readMeta } from './src/core/meta.js';
+  import { readMeta, inspect } from './src/core/meta.js';
   const body = document.querySelector('tbody');
   const total = document.querySelector('#total');
   document.querySelector('input').addEventListener('change', async (event) => {
@@ -22,7 +22,9 @@
     const files = [...event.target.files];
     for (const [i, file] of files.entries()) {
       total.textContent = `Lendo ${i + 1} de ${files.length}`;
-      const meta = readMeta(await file.arrayBuffer());
+      const buffer = await file.arrayBuffer();
+      const meta = readMeta(buffer);
+      const found = inspect(buffer);
       let pixels = '?';
       try {
         const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -30,7 +32,8 @@
         bitmap.close();
       } catch {}
       const row = body.insertRow();
-      for (const value of [file.name, file.type, file.size, pixels, meta.model ?? '—', meta.rating])
+      for (const value of [file.name, file.type, file.size, pixels, meta.model ?? '—', meta.rating,
+        found.exif ? 'sim' : 'não', found.xmp ? 'sim' : 'não', found.ratingText ?? '—'])
         row.insertCell().textContent = value;
     }
     total.textContent = `${files.length} fotos`;
