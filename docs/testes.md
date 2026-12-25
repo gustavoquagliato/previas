@@ -1,0 +1,21 @@
+# Testes que dependem do Gustavo
+
+As telas do app (tarefa 8 em diante) só começam depois dos três resultados.
+
+## 1. Estrela no seletor (probe.html)
+
+No iPhone, na mesma rede do Mac, abrir `probe.html` e escolher fotos das duas câmeras, com e sem estrela.
+
+Resultado: pendente
+
+## 2. LUT dos presets
+
+Importar `teste-de-cores.png` no Lightroom. Aplicar o preset e desligar vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática e o filtro embutido. Exportar em JPEG, sRGB, qualidade 100, tamanho original. Fazer uma vez com o Base e outra com o PB.
+
+Resultado: pendente
+
+## 3. Velocidade e cor (bench.html)
+
+No iPhone, com os dois `.cube` e 100 fotos. Passa se terminar em até 5 minutos sem recarregar. Comparar 20 prévias de luzes diferentes com o Lightroom: meta de 16 sem correção.
+
+Resultado: pendente

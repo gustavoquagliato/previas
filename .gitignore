@@ -3,3 +3,5 @@
 *.heic
 .superpowers/
 .DS_Store
+.claude/
+teste-de-cores.png

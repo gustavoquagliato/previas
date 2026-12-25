@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de velocidade</title>
+<style>
+  body { font: 15px -apple-system, sans-serif; background: #222; color: #ddd; margin: 16px; }
+  label { display: block; margin: 12px 0; }
+  button { font: inherit; padding: 10px 18px; }
+  img { width: 100%; margin-top: 8px; }
+</style>
+<h1>Teste de velocidade</h1>
+<p>Deixe o bloqueio automático em Nunca e não saia desta tela.</p>
+<label>LUT colorida (.cube) <input id="color" type="file"></label>
+<label>LUT PB (.cube) <input id="bw" type="file"></label>
+<label><input id="asBw" type="checkbox"> Gerar em PB, com grão</label>
+<label>Fotos (até 100) <input id="photos" type="file" accept="image/*" multiple></label>
+<button id="go">Rodar teste</button>
+<p id="status" role="status"></p>
+<p>Segure o dedo numa prévia para salvar no Fotos e comparar. Aparecem as 20 primeiras.</p>
+<div id="previews"></div>
+<script type="module">
+  import { parseCube } from './src/core/lut.js';
+  import { defaultRecipe } from './src/core/pipeline.js';
+
+  const $ = (id) => document.getElementById(id);
+  const status = $('status');
+  const unfinished = localStorage.getItem('bench');
+  if (unfinished) status.textContent = `A última rodada parou em ${unfinished} (a página recarregou ou foi fechada).`;
+
+  const worker = new Worker('./src/worker.js', { type: 'module' });
+  const ask = (message) => new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }) => (data.error ? reject(new Error(data.error)) : resolve(data));
+    worker.onerror = () => reject(new Error('O processamento falhou ao iniciar.'));
+    worker.postMessage(message);
+  });
+
+  $('go').addEventListener('click', async () => {
+    const color = $('color').files[0], bw = $('bw').files[0];
+    const photos = [...$('photos').files].slice(0, 100);
+    if (!color || !bw || !photos.length) {
+      status.textContent = 'Escolha os dois .cube e pelo menos uma foto.';
+      return;
+    }
+    $('go').disabled = true;
+    $('previews').replaceChildren();
+    try {
+      const luts = { color: parseCube(await color.text()), bw: parseCube(await bw.text()) };
+      const recipe = { ...defaultRecipe($('asBw').checked), auto: null };
+      const start = performance.now();
+      let failed = 0;
+      for (const [i, blob] of photos.entries()) {
+        localStorage.setItem('bench', `${i + 1} de ${photos.length}`);
+        const seconds = (performance.now() - start) / 1000;
+        status.textContent = `Foto ${i + 1} de ${photos.length} · ${seconds.toFixed(0)} s`;
+        try {
+          const done = await ask({ id: i, blob, recipe, luts, maxSide: 2048, seed: i + 1 });
+          if (i < 20) {
+            const img = new Image();
+            img.src = URL.createObjectURL(done.blob);
+            img.alt = blob.name;
+            $('previews').append(img);
+          }
+        } catch (error) {
+          failed++;
+          console.error(blob.name, error);
+        }
+      }
+      const total = (performance.now() - start) / 1000;
+      status.textContent = `${photos.length - failed} prontas, ${failed} com erro. Total ${total.toFixed(1)} s, ${(total / photos.length).toFixed(2)} s por foto.`;
+      localStorage.removeItem('bench');
+    } catch (error) {
+      status.textContent = error.message;
+    }
+    $('go').disabled = false;
+  });
+</script>
+</html>
