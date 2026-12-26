@@ -13,7 +13,7 @@ test('grão começa ligado só na PB', () => {
   assert.equal(defaultRecipe(false).grain, false);
 });
 test('padrão: realces um pouco baixos e suavidade ligada', () => {
-  assert.equal(defaultRecipe().adjust.highlights, -40);
+  assert.equal(defaultRecipe().adjust.highlights, -60);
   assert.equal(defaultRecipe().soft, 12);
 });
 const neutral = (bw) => ({ ...defaultRecipe(bw), adjust: { ...defaultRecipe().adjust, highlights: 0 } });
