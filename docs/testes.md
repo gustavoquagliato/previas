@@ -6,7 +6,7 @@ As telas do app (tarefa 8 em diante) só começam depois dos três resultados.
 
 No iPhone, na mesma rede do Mac, abrir `probe.html` e escolher fotos das duas câmeras, com e sem estrela.
 
-Resultado: pendente
+Resultado (26/12/2026, RP): o JPEG baixado do RAW pelo Camera Connect traz o modelo e o tamanho cheio (6240×4160), mas nenhum campo de estrela. O app aceita todas as fotos das duas Canon; a seleção pela estrela é feita antes, no Camera Connect. A R6 Mark II ainda não foi testada.
 
 ## 2. LUT dos presets
 

@@ -3,7 +3,8 @@ const CAMERAS = ['Canon EOS RP', 'Canon EOS R6m2'];
 const latin = new TextDecoder('latin1');
 
 export function accepts(meta) {
-  return CAMERAS.includes(meta.model) && meta.rating >= 1;
+  // A estrela não entra no filtro: o JPEG baixado pelo Camera Connect vem sem ela.
+  return CAMERAS.includes(meta.model);
 }
 
 // Diagnóstico para o teste do seletor: o que chegou no arquivo.

@@ -16,7 +16,7 @@
 - O original nunca é alterado.
 - Saída: JPEG sRGB, lado maior 2048 px, qualidade 0.9, nome `<trabalho>-001.jpg` (PB: `<trabalho>-001-pb.jpg`).
 - Cópia de trabalho: lado maior 3072 px, qualidade 0.95 (sobra para recorte 9:16).
-- Câmeras aceitas: `Canon EOS RP` e `Canon EOS R6m2`, com `xmp:Rating` ≥ 1.
+- Câmeras aceitas: `Canon EOS RP` e `Canon EOS R6m2`. A estrela não é exigida (o Camera Connect não a envia; teste de 26/12/2026).
 - Grão: intensidade 28, tamanho 30. Ligado por padrão na PB, desligado na colorida.
 - Vinheta: -10 colorida, -18 PB; midpoint 50, feather 70.
 - Interface em português, cinza neutro escuro, sem marca ou ícones da Adobe.

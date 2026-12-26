@@ -6,7 +6,7 @@ Ter prévias prontas para o cliente no mesmo dia do trabalho, com poucos toques 
 
 ## Objetivos
 
-- Escolher as fotos com estrela da Canon RP e da R6 Mark II e editá-las sozinho: exposição, balanço de branco e preset.
+- Escolher as fotos da Canon RP e da R6 Mark II (já filtradas por estrela no Camera Connect) e editá-las sozinho: exposição, balanço de branco e preset.
 - Meta de qualidade: 16 de cada 20 fotos sem precisar de correção.
 - Entregar JPEG pronto para o WhatsApp.
 
@@ -46,7 +46,7 @@ Câmera: RAW+JPEG, estilo Neutro, e transferir o JPEG.
 
 1. Abrir o app (ícone na tela inicial) e tocar em **Novo trabalho**.
 2. Digitar o nome do trabalho. O nome pode ser editado depois.
-3. Escolher as fotos. O app separa as da Canon com estrela e mostra quantas ignorou.
+3. Escolher as fotos. O app separa as da Canon e mostra quantas ignorou.
 4. Tocar em **Gerar prévias**. A tela fica acesa até terminar.
 5. Revisar, marcar PB, corrigir o que quiser.
 6. **Compartilhar** (WhatsApp ou Salvar no Fotos) e **Finalizar trabalho**.

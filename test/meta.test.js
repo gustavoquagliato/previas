@@ -22,8 +22,9 @@ test('EXIF truncado não quebra', () => {
   const buf = fakeJpeg({ model: 'Canon EOS RP', rating: 1 }).slice(0, 24);
   assert.equal(readMeta(buf).model, null);
 });
-test('só Canon com estrela', () => {
-  assert.equal(accepts({ model: 'Canon EOS RP', rating: 1 }), true);
-  assert.equal(accepts({ model: 'Canon EOS RP', rating: 0 }), false);
+test('aceita as duas Canon mesmo sem estrela: o Camera Connect não a envia', () => {
+  assert.equal(accepts({ model: 'Canon EOS RP', rating: 0 }), true);
+  assert.equal(accepts({ model: 'Canon EOS R6m2', rating: 0 }), true);
   assert.equal(accepts({ model: 'iPhone 16 Pro', rating: 5 }), false);
+  assert.equal(accepts({ model: null, rating: 0 }), false);
 });
