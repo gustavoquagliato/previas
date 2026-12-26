@@ -1,7 +1,7 @@
 // Guarda só os arquivos do app, para abrir sem internet. Fotos e LUTs ficam no IndexedDB.
 // Mudou algum arquivo? node tools/sw-version.mjs (o teste cobra).
 // A versão nova vale depois de fechar o app por completo e abrir de novo.
-const CACHE = 'previas-7405787fab';
+const CACHE = 'previas-bfdd351423';
 const FILES = [
   './',
   'index.html',

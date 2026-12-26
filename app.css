@@ -4,7 +4,10 @@
   --text: #e6e6e6; --muted: #9a9a9a; --accent: #2f7fe0; --danger: #ff6b61;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+  /* segurar o dedo mostra o antes: sem seleção de texto nem menu do iOS */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
 #app { min-height: 100dvh; padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 52px;
   padding: env(safe-area-inset-top) 12px 0; background: var(--panel); border-bottom: 1px solid var(--line); }
