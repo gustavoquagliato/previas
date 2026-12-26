@@ -16,7 +16,7 @@ test('padrão: realces um pouco baixos e suavidade ligada', () => {
   assert.equal(defaultRecipe().adjust.highlights, -60);
   assert.equal(defaultRecipe().soft, 12);
 });
-const neutral = (bw) => ({ ...defaultRecipe(bw), adjust: { ...defaultRecipe().adjust, highlights: 0 } });
+const neutral = (bw) => ({ ...defaultRecipe(bw), mix: null, adjust: { ...defaultRecipe().adjust, highlights: 0 } });
 test('LUT identidade e receita neutra não mudam o centro; vinheta -10 no canto', () => {
   const image = renderPixels(flat(), neutral(), { color: identity, bw: black }, 1);
   assert.ok(Math.abs(at(image, 50, 50) - 128) <= 1);

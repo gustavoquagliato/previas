@@ -1,6 +1,7 @@
 // Ordem das etapas sobre os pixels: auto e LUT, ajustes, vinheta, grão.
 import { applyLut } from './lut.js';
 import { applySoft } from './soft.js';
+import { mixLut } from './mix.js';
 import { applyAdjust, applyVignette, applyGrain, gainTables } from './effects.js';
 
 const VIGNETTE = { color: -10, bw: -18 };
@@ -11,6 +12,7 @@ export function defaultRecipe(bw = false) {
     grain: bw,
     adjust: { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: -60, shadows: 0 },
     soft: 12,
+    mix: { red: { sat: -10, lum: -10 }, orange: { sat: -6, lum: 5 } },
     auto: { ev: 0, gains: [1, 1, 1] },
     crop: null,
     angle: 0,
@@ -22,7 +24,7 @@ export function renderPixels(image, recipe, luts, seed, step = (name, run) => ru
   const kind = recipe.bw ? 'bw' : 'color';
   // A correção automática entra nas tabelas de entrada da LUT: uma passada só.
   const { ev, gains } = recipe.auto;
-  step('lut', () => applyLut(image, luts[kind], gainTables(gains.map((g) => g * 2 ** ev))));
+  step('lut', () => applyLut(image, recipe.bw ? luts.bw : mixLut(luts.color, recipe.mix), gainTables(gains.map((g) => g * 2 ** ev))));
   step('ajustes', () => applyAdjust(image, recipe.adjust));
   step('suave', () => applySoft(image, recipe.soft));
   step('vinheta', () => applyVignette(image, VIGNETTE[kind]));
