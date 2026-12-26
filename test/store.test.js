@@ -83,3 +83,14 @@ test('chave da foto: nome, tamanho e data', () => {
   assert.equal(photoKey({ name: 'IMG_1.JPG', size: 10 }, { takenAt: '2026:12:25 10:00:00' }), 'IMG_1.JPG|10|2026:12:25 10:00:00');
   assert.equal(photoKey({ name: 'a.png', size: 5 }, { takenAt: null }), 'a.png|5|');
 });
+test('fora de https, o id continua sendo criado', async () => {
+  const original = crypto.randomUUID;
+  crypto.randomUUID = undefined;
+  try {
+    const store = createStore(memory());
+    const a = await store.createJob('A'), b = await store.createJob('B');
+    assert.ok(a.id && b.id && a.id !== b.id);
+  } finally {
+    crypto.randomUUID = original;
+  }
+});

@@ -2,7 +2,9 @@
 // para os testes usarem um em memória.
 export const photoKey = (file, meta) => `${file.name}|${file.size}|${meta.takenAt ?? ''}`;
 
-export function createStore(backend, { now = Date.now, uid = () => crypto.randomUUID() } = {}) {
+const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+export function createStore(backend, { now = Date.now, uid = newId } = {}) {
   const listPhotos = async (jobId) =>
     (await backend.list('photos')).filter((p) => p.jobId === jobId).sort((a, b) => a.order - b.order);
   const patch = async (store, id, change) => {

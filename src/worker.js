@@ -1,5 +1,6 @@
 // Renderiza uma foto fora da interface.
-// Recebe {id, blob, recipe, luts, maxSide, seed, model}; recipe.auto null = medir agora.
+// Recebe {id, blob, recipe, luts, maxSide, seed, model, raw}; recipe.auto null = medir agora.
+// luts pode ir só uma vez; raw devolve o recorte sem edição (para comparar).
 // Responde {id, blob, auto, times, size} ou {id, error}. times em milissegundos.
 import { cropRect, outputSize } from './core/geometry.js';
 import { measureFor } from './core/auto.js';
@@ -7,8 +8,10 @@ import { renderPixels } from './core/pipeline.js';
 
 // Um só canvas para todas as fotos: o Safari limita a memória de canvas.
 const canvas = new OffscreenCanvas(1, 1);
+let savedLuts = null;
 
-async function render({ blob, recipe, luts, maxSide = 2048, seed = 1, model = null }) {
+async function render({ blob, recipe, luts, maxSide = 2048, seed = 1, model = null, raw = false }) {
+  if (luts) savedLuts = luts;
   const times = {};
   let mark = performance.now();
   const lap = (name) => {
@@ -33,13 +36,16 @@ async function render({ blob, recipe, luts, maxSide = 2048, seed = 1, model = nu
     context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
     const image = context.getImageData(0, 0, size.width, size.height);
     lap('reduzir');
-    const auto = recipe.auto ?? measureFor(image, model);
-    lap('medir');
-    renderPixels(image, { ...recipe, auto }, luts, seed, (name, run) => {
-      run();
-      lap(name);
-    });
-    context.putImageData(image, 0, 0);
+    let auto = recipe.auto;
+    if (!raw) {
+      auto ??= measureFor(image, model);
+      lap('medir');
+      renderPixels(image, { ...recipe, auto }, savedLuts, seed, (name, run) => {
+        run();
+        lap(name);
+      });
+      context.putImageData(image, 0, 0);
+    }
     const result = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
     lap('salvar');
     return { auto, blob: result, times, size: original };

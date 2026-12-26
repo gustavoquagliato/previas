@@ -21,3 +21,6 @@ test('measureFor junta a correção da câmera à medida da foto', () => {
   assert.equal(rp.ev, plain.ev);
   rp.gains.forEach((v, i) => assert.ok(Math.abs(v - plain.gains[i] * cameraGains('Canon EOS RP')[i]) < 1e-9));
 });
+test('foto do celular sem modelo não recebe a correção da Canon', () => {
+  assert.deepEqual(cameraGains('phone'), [1, 1, 1]);
+});
