@@ -29,4 +29,5 @@ async function render(notice = '') {
 
 window.addEventListener('hashchange', () => render());
 navigator.storage?.persist?.();
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker?.register('sw.js');
 render();
