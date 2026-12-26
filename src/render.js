@@ -2,21 +2,36 @@
 import { parseCube } from './core/lut.js';
 import { recipeOf } from './recipes.js';
 
-export async function createRenderer(store) {
+const spawnWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+
+export async function createRenderer(store, { spawn = spawnWorker, timeout = 60000 } = {}) {
   const saved = await store.getLuts();
   const luts = { color: parseCube(saved.color), bw: parseCube(saved.bw) };
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   const waiting = new Map();
-  let next = 0, sent = false;
-  worker.onmessage = ({ data }) => {
-    const { resolve, reject } = waiting.get(data.id);
-    waiting.delete(data.id);
-    if (data.error) reject(new Error(data.error));
-    else resolve(data);
-  };
-  worker.onerror = (event) => {
-    for (const { reject } of waiting.values()) reject(new Error(event.message || 'O processamento parou.'));
+  let worker = null, next = 0, sent = false;
+
+  // Worker parado ou morto: falha o que esperava e o próximo pedido cria outro.
+  const drop = (message) => {
+    worker?.terminate();
+    worker = null;
+    sent = false;
+    for (const { reject, timer } of waiting.values()) {
+      clearTimeout(timer);
+      reject(new Error(message));
+    }
     waiting.clear();
+  };
+  const start = () => {
+    worker = spawn();
+    worker.onmessage = ({ data }) => {
+      const entry = waiting.get(data.id);
+      if (!entry) return;
+      waiting.delete(data.id);
+      clearTimeout(entry.timer);
+      if (data.error) entry.reject(new Error(data.error));
+      else entry.resolve(data);
+    };
+    worker.onerror = (event) => drop(event.message || 'O processamento parou.');
   };
 
   return {
@@ -24,12 +39,13 @@ export async function createRenderer(store) {
       const id = ++next;
       const model = photo.model ?? (photo.source === 'phone' ? 'phone' : null);
       return new Promise((resolve, reject) => {
-        waiting.set(id, { resolve, reject });
+        if (!worker) start();
+        waiting.set(id, { resolve, reject, timer: setTimeout(() => drop('O processamento demorou demais.'), timeout) });
         worker.postMessage({ id, blob: photo.work, recipe, maxSide, raw, model, seed: photo.order, luts: sent ? undefined : luts });
         sent = true;
       });
     },
-    close: () => worker.terminate(),
+    close: () => drop('Cancelado.'),
   };
 }
 
@@ -44,9 +60,15 @@ export async function thumbOf(blob, side = 360) {
   return result;
 }
 
-// Renderiza em tamanho final e guarda a prévia, a miniatura e a receita com o auto medido.
-export async function savePreview(store, renderer, photo) {
+// Renderiza em tamanho final e guarda a prévia. Lê a foto de novo, antes e
+// depois: uma edição feita nesse meio-tempo nunca é sobrescrita.
+export async function savePreview(store, renderer, { id }, { thumb = thumbOf } = {}) {
+  const photo = await store.getPhoto(id);
+  if (!photo || photo.preview) return;
   const recipe = recipeOf(photo);
   const { blob, auto } = await renderer.render(photo, { recipe });
-  await store.updatePhoto(photo.id, { preview: blob, previewThumb: await thumbOf(blob), recipe: { ...recipe, auto } });
+  const previewThumb = await thumb(blob);
+  const now = await store.getPhoto(id);
+  if (!now || JSON.stringify(recipeOf(now)) !== JSON.stringify(recipe)) return;
+  await store.updatePhoto(id, { preview: blob, previewThumb, recipe: { ...recipe, auto } });
 }

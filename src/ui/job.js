@@ -9,13 +9,14 @@ import { deliver } from './deliver.js';
 // Geração em andamento: continua mesmo se a tela mudar.
 let generating = null; // {jobId, text}
 
-export async function jobScreen(root, store, id, rerender, notice = '') {
+export async function jobScreen(root, store, id, rerender, notice = '', alive = () => true) {
   const job = (await store.listJobs()).find((j) => j.id === id);
   if (!job) {
     location.hash = '';
     return;
   }
   const photos = await store.listPhotos(id);
+  if (!alive()) return;
   const here = () => location.hash === `#job/${id}`;
   const busy = generating?.jobId === id;
   const status = h('p', { className: 'notice', role: 'status', id: `status-${id}`, hidden: !notice && !busy }, busy ? generating.text : notice);
@@ -39,7 +40,7 @@ export async function jobScreen(root, store, id, rerender, notice = '') {
         say('Lendo as fotos…');
         let message;
         try {
-          message = importSummary(await importFiles(store, id, files, source, (n, total) => say(`Adicionando ${n} de ${total}…`)));
+          message = importSummary(await keepAwake(() => importFiles(store, id, files, source, (n, total) => say(`Adicionando ${n} de ${total}…`))));
         } catch (error) {
           message = `Não deu para adicionar: ${error.message}`;
         }
@@ -57,13 +58,14 @@ export async function jobScreen(root, store, id, rerender, notice = '') {
       generating.text = text;
       say(text);
     };
-    let message, renderer;
+    let message, renderer, asleep = false;
     try {
       renderer = await createRenderer(store);
       const result = await keepAwake(async () => runQueue(
         await store.listPhotos(id),
         (photo) => savePreview(store, renderer, photo),
-        (n, total) => tell(`Gerando ${n} de ${total}… deixe o app aberto.`)));
+        (n, total) => tell(`Gerando ${n} de ${total}… deixe o app aberto e a tela ligada.${asleep ? ' Toque na tela de vez em quando.' : ''}`)),
+        { onUnavailable: () => { asleep = true; } });
       message = `${result.done} ${result.done === 1 ? 'prévia pronta' : 'prévias prontas'}.`;
       if (result.failed.length) message += ` ${result.failed.length} falharam: ${result.failed[0].error.message}`;
     } catch (error) {

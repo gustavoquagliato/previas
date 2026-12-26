@@ -1,6 +1,7 @@
 // Guarda só os arquivos do app, para abrir sem internet. Fotos e LUTs ficam no IndexedDB.
-// Mudou algum arquivo? Suba a versão.
-const CACHE = 'previas-v1';
+// Mudou algum arquivo? node tools/sw-version.mjs (o teste cobra).
+// A versão nova vale depois de fechar o app por completo e abrir de novo.
+const CACHE = 'previas-6f3d460571';
 const FILES = [
   './',
   'index.html',
@@ -18,6 +19,7 @@ const FILES = [
   'src/core/pipeline.js',
   'src/core/soft.js',
   'src/import.js',
+  'src/latest.js',
   'src/queue.js',
   'src/recipes.js',
   'src/render.js',
@@ -34,7 +36,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));

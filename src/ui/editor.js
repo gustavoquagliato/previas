@@ -16,8 +16,9 @@ const SLIDERS = [
   ['tint', 'Tom', -100, 100, 1],
 ];
 
-export async function editorScreen(root, store, jobId, photoId) {
+export async function editorScreen(root, store, jobId, photoId, alive = () => true) {
   const photos = await store.listPhotos(jobId);
+  if (!alive()) return;
   const index = photos.findIndex((p) => p.id === photoId);
   const photo = photos[index];
   if (!photo) {
@@ -25,6 +26,7 @@ export async function editorScreen(root, store, jobId, photoId) {
     return;
   }
   const renderer = await createRenderer(store);
+  if (!alive()) return renderer.close();
   let recipe = recipeOf(photo);
   let changed = !photo.preview;
   let shown = '', original = '', running = false, queued = false, holding = false;
@@ -62,7 +64,12 @@ export async function editorScreen(root, store, jobId, photoId) {
   async function change(next) {
     recipe = next;
     changed = true;
-    await store.updatePhoto(photo.id, { recipe, preview: null, previewThumb: null });
+    try {
+      await store.updatePhoto(photo.id, { recipe, preview: null, previewThumb: null });
+    } catch (error) {
+      status.textContent = `Não deu para guardar: ${error.message}`;
+      return;
+    }
     refresh();
     draw();
   }
@@ -119,11 +126,11 @@ export async function editorScreen(root, store, jobId, photoId) {
     root.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     status.textContent = 'Salvando…';
     try {
-      if (changed) await savePreview(store, renderer, { ...photo, recipe });
+      if (changed) await savePreview(store, renderer, photo);
     } catch {
       // Fica sem prévia; "Gerar prévias" tenta de novo.
     }
-    location.hash = to;
+    if (alive()) location.hash = to;
   };
   const go = (step) => leave(`job/${jobId}/${photos[index + step].id}`);
 

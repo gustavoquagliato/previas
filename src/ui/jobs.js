@@ -3,7 +3,7 @@ import { h, ask, imageUrl } from './dom.js';
 
 const day = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export async function jobsScreen(root, store) {
+export async function jobsScreen(root, store, alive = () => true) {
   const jobs = await store.listJobs();
   const rows = await Promise.all(jobs.map(async (job) => {
     const photos = await store.listPhotos(job.id);
@@ -11,6 +11,7 @@ export async function jobsScreen(root, store) {
     const info = `${day.format(job.createdAt)} · ${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'} · ${job.state}`;
     return h('li', {}, h('a', { href: `#job/${job.id}` }, cover, h('span', {}, h('strong', {}, job.name), h('small', {}, info))));
   }));
+  if (!alive()) return;
   const create = async () => {
     const name = await ask({ title: 'Novo trabalho', value: '', confirm: 'Criar' });
     if (name) location.hash = `job/${(await store.createJob(name)).id}`;

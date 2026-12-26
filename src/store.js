@@ -7,14 +7,28 @@ const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.
 export function createStore(backend, { now = Date.now, uid = newId } = {}) {
   const listPhotos = async (jobId) =>
     (await backend.list('photos')).filter((p) => p.jobId === jobId).sort((a, b) => a.order - b.order);
-  const patch = async (store, id, change) => {
-    const current = await backend.get(store, id);
-    if (current) await backend.put(store, { ...current, ...change });
+  // Uma gravação por vez: ler e gravar em paralelo apagaria a mudança do outro.
+  let last = Promise.resolve();
+  const patch = (store, id, change) => {
+    const write = async () => {
+      const current = await backend.get(store, id);
+      if (!current) return;
+      try {
+        await backend.put(store, { ...current, ...change });
+      } catch (error) {
+        if (error.name !== 'QuotaExceededError') throw error;
+        throw Object.assign(new Error('O armazenamento encheu.'), { name: error.name });
+      }
+    };
+    const result = last.then(write);
+    last = result.catch(() => {});
+    return result;
   };
   let order = 0;
 
   return {
     listPhotos,
+    getPhoto: (id) => backend.get('photos', id),
     async createJob(name) {
       const job = { id: uid(), name: name.trim(), createdAt: now(), state: 'aberto' };
       await backend.put('jobs', job);
@@ -49,8 +63,26 @@ export function createStore(backend, { now = Date.now, uid = newId } = {}) {
   };
 }
 
+// O iOS pode derrubar a conexão em segundo plano: reabre e tenta mais uma vez.
+export function reconnecting(open, action) {
+  let db = null;
+  const connect = () => (db ??= open().catch((error) => {
+    db = null;
+    throw error;
+  }));
+  return async (...args) => {
+    try {
+      return await action(await connect(), ...args);
+    } catch (error) {
+      if (!['InvalidStateError', 'UnknownError', 'TransactionInactiveError'].includes(error?.name)) throw error;
+      db = null;
+      return action(await connect(), ...args);
+    }
+  };
+}
+
 export function indexedBackend(name = 'previas') {
-  const opened = new Promise((resolve, reject) => {
+  const open = () => new Promise((resolve, reject) => {
     const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       for (const store of ['jobs', 'photos', 'luts']) request.result.createObjectStore(store, { keyPath: 'id' });
@@ -58,16 +90,13 @@ export function indexedBackend(name = 'previas') {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-  const run = async (store, mode, action) => {
-    const db = await opened;
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(store, mode);
-      const request = action(transaction.objectStore(store));
-      transaction.oncomplete = () => resolve(request.result);
-      // Sem espaço, o erro chega aqui, no fim da transação.
-      transaction.onabort = () => reject(transaction.error ?? request.error);
-    });
-  };
+  const run = reconnecting(open, (db, store, mode, action) => new Promise((resolve, reject) => {
+    const transaction = db.transaction(store, mode);
+    const request = action(transaction.objectStore(store));
+    transaction.oncomplete = () => resolve(request.result);
+    // Sem espaço, o erro chega aqui, no fim da transação.
+    transaction.onabort = () => reject(transaction.error ?? request.error);
+  }));
   return {
     get: (store, id) => run(store, 'readonly', (s) => s.get(id)),
     list: (store) => run(store, 'readonly', (s) => s.getAll()),

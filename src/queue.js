@@ -15,17 +15,19 @@ export async function runQueue(photos, renderOne, onProgress = () => {}) {
 }
 
 // Mantém a tela acesa durante o trabalho; o iOS solta a trava ao sair do app.
-export async function keepAwake(work) {
+export async function keepAwake(work, { doc = document, wakeLock = navigator.wakeLock, onUnavailable = () => {} } = {}) {
   let lock = null;
   const request = async () => {
-    if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    if (doc.visibilityState !== 'visible') return;
+    lock = (await wakeLock?.request('screen').catch(() => null)) ?? null;
+    if (!lock) onUnavailable();
   };
-  document.addEventListener('visibilitychange', request);
+  doc.addEventListener('visibilitychange', request);
   await request();
   try {
     return await work();
   } finally {
-    document.removeEventListener('visibilitychange', request);
+    doc.removeEventListener('visibilitychange', request);
     await lock?.release().catch(() => {});
   }
 }

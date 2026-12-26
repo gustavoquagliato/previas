@@ -2,8 +2,9 @@
 import { h } from './dom.js';
 import { parseCube } from '../core/lut.js';
 
-export async function presetsScreen(root, store, rerender, notice = '') {
+export async function presetsScreen(root, store, rerender, notice = '', alive = () => true) {
   const luts = await store.getLuts();
+  if (!alive()) return;
   const field = (kind, label) => {
     const input = h('input', {
       type: 'file',
