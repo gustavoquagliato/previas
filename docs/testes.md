@@ -12,7 +12,7 @@ Resultado (26/12/2026, RP): o JPEG baixado do RAW pelo Camera Connect traz o mod
 
 Importar `teste-de-cores.png` no Lightroom. Aplicar o preset e desligar vinheta, grão, textura, claridade, nitidez, redução de ruído, correção de lente, aberração cromática, o filtro embutido e a nitidez de saída. Exportar em JPEG, sRGB, qualidade 100, tamanho original. Fazer uma vez com o Base e outra com o PB.
 
-Resultado: pendente
+Resultado (26/12/2026): `colorido.cube` e `pb.cube` gerados, blocos limpos (1,47 e 0,52; limite 2). Fidelidade da cor ainda não comparada: sai no teste 3.
 
 ## 3. Velocidade e cor (bench.html)
 
