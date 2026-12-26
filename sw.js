@@ -1,7 +1,7 @@
 // Guarda só os arquivos do app, para abrir sem internet. Fotos e LUTs ficam no IndexedDB.
 // Mudou algum arquivo? node tools/sw-version.mjs (o teste cobra).
 // A versão nova vale depois de fechar o app por completo e abrir de novo.
-const CACHE = 'previas-6f3d460571';
+const CACHE = 'previas-a4b52cae2b';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'icons/icon-512.png',
   'src/core/auto.js',
   'src/core/blur.js',
+  'src/core/cache.js',
   'src/core/effects.js',
   'src/core/geometry.js',
   'src/core/lut.js',

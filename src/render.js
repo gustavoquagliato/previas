@@ -41,7 +41,9 @@ export async function createRenderer(store, { spawn = spawnWorker, timeout = 600
       return new Promise((resolve, reject) => {
         if (!worker) start();
         waiting.set(id, { resolve, reject, timer: setTimeout(() => drop('O processamento demorou demais.'), timeout) });
-        worker.postMessage({ id, blob: photo.work, recipe, maxSide, raw, model, seed: photo.order, luts: sent ? undefined : luts });
+        // Na tela, o que muda é a edição: o worker reaproveita a foto já reduzida.
+        const cacheKey = maxSide <= 1024 ? JSON.stringify([photo.id, maxSide, recipe.crop, recipe.angle]) : null;
+        worker.postMessage({ id, blob: photo.work, recipe, maxSide, raw, model, cacheKey, seed: photo.order, luts: sent ? undefined : luts });
         sent = true;
       });
     },

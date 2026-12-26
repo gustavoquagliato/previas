@@ -30,6 +30,7 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
   let recipe = recipeOf(photo);
   let changed = !photo.preview;
   let shown = '', original = '', running = false, queued = false, holding = false;
+  let side = 1024; // menor enquanto o controle é arrastado
 
   const image = h('img', { className: 'photo', alt: `Foto ${index + 1}`, draggable: false });
   const status = h('p', { className: 'state', role: 'status' });
@@ -46,7 +47,7 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
       queued = false;
       status.textContent = 'Ajustando…';
       try {
-        const result = await renderer.render(photo, { recipe, maxSide: 1024 });
+        const result = await renderer.render(photo, { recipe, maxSide: side });
         recipe = { ...recipe, auto: result.auto };
         URL.revokeObjectURL(shown);
         URL.revokeObjectURL(original);
@@ -61,8 +62,16 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
     running = false;
   }
 
+  // Mostra sem guardar, enquanto o dedo está no controle.
+  const preview = (next) => {
+    recipe = next;
+    side = 640;
+    draw();
+  };
+
   async function change(next) {
     recipe = next;
+    side = 1024;
     changed = true;
     try {
       await store.updatePhoto(photo.id, { recipe, preview: null, previewThumb: null });
@@ -95,7 +104,10 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
     const output = h('output', {});
     const input = h('input', {
       type: 'range', min, max, step, 'aria-label': label,
-      oninput: () => { output.textContent = input.value; },
+      oninput: () => {
+        output.textContent = input.value;
+        preview(write(Number(input.value)));
+      },
       onchange: () => change(write(Number(input.value))),
     });
     controls.push(() => {
