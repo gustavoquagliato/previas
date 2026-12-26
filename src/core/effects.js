@@ -9,7 +9,7 @@ const smoothstep = (a, b, x) => {
 const luma = (px, i) => (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
 
 // Ao clarear, os claros são comprimidos a partir deste ponto em vez de estourar.
-const KNEE = 0.6;
+const KNEE = 0.4;
 
 function gainCurve(x, gain) {
   const y = x * gain;

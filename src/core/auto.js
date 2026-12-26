@@ -1,32 +1,45 @@
-// Correção automática por foto: exposição pela mediana e branco pelo cinza médio.
+// Correção automática por foto: exposição pela mediana, sem estourar os claros,
+// e balanço de branco só pelos tons quase neutros (branco, cinza, parede).
+// Valores ajustados em 26/12/2026 contra 6 versões finais do Gustavo.
 import { toLinear, applyGains } from './effects.js';
 
 const TARGET = 0.45; // mediana de luminância (sRGB) que se quer
+const CEILING = 230 / 255; // até onde o 95º percentil pode subir
+const STRENGTH = 0.5; // quanto da dominante medida é corrigida
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function measure(image) {
   const px = image.data;
   const histogram = new Uint32Array(256);
   const sum = [0, 0, 0];
-  let grays = 0;
+  let neutrals = 0;
   let samples = 0;
-  // Um pixel a cada cinco basta para a mediana e o cinza médio.
+  // Um pixel a cada cinco basta.
   for (let i = 0; i < px.length; i += 20) {
     samples++;
-    const l = Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
-    histogram[l]++;
-    if (l < 26 || l > 229) continue;
-    for (let c = 0; c < 3; c++) sum[c] += toLinear(px[i + c] / 255);
-    grays++;
+    const r = px[i], g = px[i + 1], b = px[i + 2];
+    histogram[Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b)]++;
+    const max = Math.max(r, g, b);
+    if (max < 90 || max > 240 || max - Math.min(r, g, b) > 0.22 * max) continue;
+    sum[0] += toLinear(r / 255);
+    sum[1] += toLinear(g / 255);
+    sum[2] += toLinear(b / 255);
+    neutrals++;
   }
-  let median = 0;
-  for (let seen = 0; median < 255; median++) {
-    seen += histogram[median];
-    if (seen * 2 >= samples) break;
-  }
-  const ev = median ? clamp(Math.log2(toLinear(TARGET) / toLinear(median / 255)), -1, 1) : 1;
+  const percentile = (q) => {
+    let level = 0;
+    for (let seen = 0; level < 255; level++) {
+      seen += histogram[level];
+      if (seen >= samples * q) break;
+    }
+    return level;
+  };
+  const ratio = (target, level) => Math.log2(toLinear(target) / toLinear(Math.max(level, 1) / 255));
+  const room = Math.max(0, ratio(CEILING, percentile(0.95)));
+  const ev = Math.min(clamp(ratio(TARGET, percentile(0.5)), -1, 1), room);
   const mean = (sum[0] + sum[1] + sum[2]) / 3;
-  const gains = sum.map((s) => (grays && s ? clamp(1 + 0.5 * (mean / s - 1), 0.9, 1.1) : 1));
+  const enough = neutrals > samples / 50;
+  const gains = sum.map((s) => (enough ? clamp(1 + STRENGTH * (mean / s - 1), 0.93, 1.07) : 1));
   return { ev, gains };
 }
 
