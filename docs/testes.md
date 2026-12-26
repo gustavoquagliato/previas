@@ -25,3 +25,5 @@ Resultado da cor (26/12/2026, 6 fotos): o app sem correção automática difere 
 ## Ajuste da correção automática (26/12/2026)
 
 Regras atuais, ajustadas contra 6 finais de um mesmo casamento (pouca amostra): clareia pela mediana até +1 ponto, sem deixar o 95º percentil passar de 230; balanço de branco só pelos tons quase neutros, com metade da força. A foto 2 deixou de estourar. As fotos 1 e 4 continuam mais escuras que a final, e o balanço de branco não reproduz as escolhas foto a foto da final.
+
+Depois, a pedido do Gustavo: realces -25 e suavidade 60 por padrão, mediana 0,43 e teto 220. Velocidade com a suavidade ainda não medida no iPhone.

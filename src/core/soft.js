@@ -36,7 +36,7 @@ export function applySoft(image, amount) {
     luma[i] = 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
   const near = boxBlur(luma, width, height, Math.max(1, Math.round(long / 700)));
   const wide = boxBlur(luma, width, height, Math.max(2, Math.round(long / 90)));
-  const texture = curve((amount / 100) * 0.9, 18);
+  const texture = curve((amount / 100) * 0.9, 24);
   const clarity = curve((amount / 100) * 0.35, 40);
   for (let i = 0; i < luma.length; i++) {
     const delta = texture[(luma[i] - near[i] + 255.5) | 0] + clarity[(luma[i] - wide[i] + 255.5) | 0];

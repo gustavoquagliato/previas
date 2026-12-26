@@ -60,6 +60,7 @@ Câmera: RAW+JPEG, estilo Neutro, e transferir o JPEG.
 - **Grão:** botão que liga e desliga, por foto ou em várias. Começa ligado nas PB (intensidade 28 e tamanho 30, como no preset) e desligado nas coloridas, onde usa a mesma intensidade se for ligado.
 - **Vinheta:** aplicada automaticamente, com o valor de cada preset (-10 no colorido, -18 no PB).
 - **Ajustes:** exposição, contraste, balanço de branco, realces e sombras. Copiar e colar entre fotos.
+- **Suavidade:** ligada por padrão (60), para aproximar a pele e a cena das finais. Os realces também começam em -25. Os dois podem ser ajustados.
 - **Antes e depois:** segurar o dedo na foto.
 - **Recorte:** 4:5 e 9:16, e endireitar na mão com uma régua de giro.
 - **Marca d'água:** opcional.
