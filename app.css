@@ -65,3 +65,9 @@ dialog menu > * { flex: 1; }
 .badge { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: rgb(0 0 0 / .65); font-size: 11px; color: #fff; }
 .bar.wrap { flex-wrap: wrap; }
 .bar.wrap > * { flex: 1 1 40%; }
+/* Envio: botões de mesma largura e altura, afastados. */
+.sheet .panel { padding: 0; gap: 14px; }
+.sheet .panel > :first-child { margin-top: 0; }
+.sheet .panel p { margin: 0; }
+.sheet menu { display: grid; margin-top: 14px; }
+.sheet button, .sheet .button { width: 100%; min-height: 48px; }

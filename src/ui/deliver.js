@@ -6,7 +6,7 @@ import { batches, buildFiles } from '../share.js';
 export async function deliver(store, job, photos) {
   const { watermark } = await store.getLuts();
   const body = h('div', { className: 'panel' });
-  const dialog = h('dialog', {}, h('h2', {}, 'Compartilhar'), body,
+  const dialog = h('dialog', { className: 'sheet' }, h('h2', {}, 'Compartilhar'), body,
     h('menu', {}, h('button', { onclick: () => dialog.close() }, 'Fechar')));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
