@@ -9,7 +9,10 @@ export function measure(image) {
   const histogram = new Uint32Array(256);
   const sum = [0, 0, 0];
   let grays = 0;
-  for (let i = 0; i < px.length; i += 4) {
+  let samples = 0;
+  // Um pixel a cada cinco basta para a mediana e o cinza médio.
+  for (let i = 0; i < px.length; i += 20) {
+    samples++;
     const l = Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
     histogram[l]++;
     if (l < 26 || l > 229) continue;
@@ -19,7 +22,7 @@ export function measure(image) {
   let median = 0;
   for (let seen = 0; median < 255; median++) {
     seen += histogram[median];
-    if (seen * 2 >= px.length / 4) break;
+    if (seen * 2 >= samples) break;
   }
   const ev = median ? clamp(Math.log2(toLinear(TARGET) / toLinear(median / 255)), -1, 1) : 1;
   const mean = (sum[0] + sum[1] + sum[2]) / 3;

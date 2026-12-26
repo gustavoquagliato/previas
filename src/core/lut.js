@@ -79,30 +79,57 @@ export function parseCube(text) {
   return { size, data: Float32Array.from(values) };
 }
 
-export function applyLut(image, { size, data }) {
-  const px = image.data;
-  // Posição na tabela de cada um dos 256 níveis: índice de baixo e fração.
-  const low = new Int32Array(256);
-  const frac = new Float32Array(256);
-  for (let v = 0; v < 256; v++) {
-    const at = (v / 255) * (size - 1);
-    low[v] = Math.min(Math.floor(at), size - 2);
-    frac[v] = at - low[v];
+// A tabela em inteiros (nível × 256), calculada uma vez por LUT.
+const fixed = new WeakMap();
+
+function toFixed(lut) {
+  let table = fixed.get(lut);
+  if (!table) {
+    table = Uint16Array.from(lut.data, (v) => Math.round(Math.min(1, Math.max(0, v)) * 65280));
+    fixed.set(lut, table);
   }
-  const dr = 3, dg = size * 3, db = size * size * 3;
+  return table;
+}
+
+// Interpolação tetraédrica em inteiros: rápida o bastante para o Safari do iPhone.
+// curves (opcional) são três tabelas de 256 níveis aplicadas antes, sem passada extra.
+export function applyLut(image, lut, curves) {
+  const { size } = lut;
+  const table = toFixed(lut);
+  const px = image.data;
+  const step = [3, size * 3, size * size * 3];
+  // Para cada canal e nível de entrada: posição na tabela e fração de 0 a 256.
+  const offset = [], fraction = [];
+  for (let c = 0; c < 3; c++) {
+    offset[c] = new Int32Array(256);
+    fraction[c] = new Int32Array(256);
+    for (let v = 0; v < 256; v++) {
+      const at = ((curves ? curves[c][v] : v) / 255) * (size - 1);
+      const low = Math.min(Math.floor(at), size - 2);
+      offset[c][v] = low * step[c];
+      fraction[c][v] = Math.round((at - low) * 256);
+    }
+  }
+  const [or, og, ob] = offset, [fr, fg, fb] = fraction;
+  const [dr, dg, db] = step;
+  const far = dr + dg + db;
   for (let i = 0; i < px.length; i += 4) {
     const r = px[i], g = px[i + 1], b = px[i + 2];
-    const base = low[r] * dr + low[g] * dg + low[b] * db;
-    const fr = frac[r], fg = frac[g], fb = frac[b];
-    for (let c = 0; c < 3; c++) {
-      const o = base + c;
-      const c00 = data[o] + (data[o + dr] - data[o]) * fr;
-      const c10 = data[o + dg] + (data[o + dg + dr] - data[o + dg]) * fr;
-      const c01 = data[o + db] + (data[o + db + dr] - data[o + db]) * fr;
-      const c11 = data[o + db + dg] + (data[o + db + dg + dr] - data[o + db + dg]) * fr;
-      const c0 = c00 + (c10 - c00) * fg;
-      const c1 = c01 + (c11 - c01) * fg;
-      px[i + c] = (c0 + (c1 - c0) * fb) * 255;
-    }
+    const base = or[r] + og[g] + ob[b];
+    const x = fr[r], y = fg[g], z = fb[b];
+    // Ordena as frações para escolher o tetraedro.
+    let first, second, a, m, n;
+    if (x >= y) {
+      if (y >= z) { a = x; m = y; n = z; first = dr; second = dr + dg; }
+      else if (x >= z) { a = x; m = z; n = y; first = dr; second = dr + db; }
+      else { a = z; m = x; n = y; first = db; second = db + dr; }
+    } else if (x >= z) { a = y; m = x; n = z; first = dg; second = dg + dr; }
+    else if (y >= z) { a = y; m = z; n = x; first = dg; second = dg + db; }
+    else { a = z; m = y; n = x; first = db; second = db + dg; }
+    const w0 = 256 - a, w1 = a - m, w2 = m - n;
+    const p1 = base + first, p2 = base + second, p3 = base + far;
+    px[i] = (table[base] * w0 + table[p1] * w1 + table[p2] * w2 + table[p3] * n + 32768) >> 16;
+    px[i + 1] = (table[base + 1] * w0 + table[p1 + 1] * w1 + table[p2 + 1] * w2 + table[p3 + 1] * n + 32768) >> 16;
+    px[i + 2] = (table[base + 2] * w0 + table[p1 + 2] * w1 + table[p2 + 2] * w2 + table[p3 + 2] * n + 32768) >> 16;
   }
 }

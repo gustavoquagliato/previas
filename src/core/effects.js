@@ -20,12 +20,19 @@ function gainCurve(x, gain) {
 }
 
 // Multiplica cada canal em luz linear.
-export function applyGains(image, gains) {
-  const tables = gains.map((gain) =>
+export function gainTables(gains) {
+  return gains.map((gain) =>
     Uint8ClampedArray.from({ length: 256 }, (_, v) => toSrgb(gainCurve(toLinear(v / 255), gain)) * 255));
+}
+
+export function applyGains(image, gains) {
+  const [r, g, b] = gainTables(gains);
   const px = image.data;
-  for (let i = 0; i < px.length; i += 4)
-    for (let c = 0; c < 3; c++) px[i + c] = tables[c][px[i + c]];
+  for (let i = 0; i < px.length; i += 4) {
+    px[i] = r[px[i]];
+    px[i + 1] = g[px[i + 1]];
+    px[i + 2] = b[px[i + 2]];
+  }
 }
 
 export function applyAdjust(image, { exposure, contrast, temp, tint, highlights, shadows }) {
@@ -49,16 +56,23 @@ export function applyAdjust(image, { exposure, contrast, temp, tint, highlights,
 export function applyVignette(image, amount, midpoint = 50, feather = 70) {
   const { width, height, data } = image;
   const cx = (width - 1) / 2, cy = (height - 1) / 2;
-  const corner = Math.hypot(cx, cy) || 1;
+  const corner2 = cx * cx + cy * cy || 1;
   const start = (midpoint - feather / 2) / 100, end = (midpoint + feather / 2) / 100;
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const f = 1 + (amount / 100) * smoothstep(start, end, Math.hypot(x - cx, y - cy) / corner);
-      const i = (y * width + x) * 4;
-      data[i] *= f;
-      data[i + 1] *= f;
-      data[i + 2] *= f;
+  // Fator por distância ao quadrado, em inteiros (× 65536): sem raiz por pixel.
+  const STEPS = 4096;
+  const factor = Int32Array.from({ length: STEPS + 1 }, (_, i) =>
+    Math.round((1 + (amount / 100) * smoothstep(start, end, Math.sqrt(i / STEPS))) * 65536));
+  const scale = STEPS / corner2;
+  const columns = Float64Array.from({ length: width }, (_, x) => (x - cx) ** 2 * scale);
+  for (let y = 0, i = 0; y < height; y++) {
+    const row = (y - cy) ** 2 * scale;
+    for (let x = 0; x < width; x++, i += 4) {
+      const f = factor[(columns[x] + row + 0.5) | 0];
+      data[i] = (data[i] * f + 32768) >> 16;
+      data[i + 1] = (data[i + 1] * f + 32768) >> 16;
+      data[i + 2] = (data[i + 2] * f + 32768) >> 16;
     }
+  }
 }
 
 // Número repetível de 0 a 1 para uma célula do grão.
