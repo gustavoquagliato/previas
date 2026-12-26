@@ -1,6 +1,6 @@
 // Conversa com o worker: uma foto entra, o JPEG editado sai.
 import { parseCube } from './core/lut.js';
-import { recipeOf } from './recipes.js';
+import { needsPreview, recipeOf } from './recipes.js';
 
 const spawnWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 
@@ -66,7 +66,7 @@ export async function thumbOf(blob, side = 360) {
 // depois: uma edição feita nesse meio-tempo nunca é sobrescrita.
 export async function savePreview(store, renderer, { id }, { thumb = thumbOf } = {}) {
   const photo = await store.getPhoto(id);
-  if (!photo || photo.preview) return;
+  if (!photo || !needsPreview(photo)) return;
   const recipe = recipeOf(photo);
   const { blob, auto } = await renderer.render(photo, { recipe });
   const previewThumb = await thumb(blob);

@@ -4,7 +4,7 @@
 import { toLinear, applyGains } from './effects.js';
 
 const TARGET = 0.43; // mediana de luminância (sRGB) que se quer
-const CEILING = 220 / 255; // até onde o 95º percentil pode subir
+const CEILING = 214 / 255; // até onde o 95º percentil pode subir
 const STRENGTH = 0.5; // quanto da dominante medida é corrigida
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -45,7 +45,7 @@ export function measure(image) {
 
 // Desvio de cor de cada câmera em relação às finais do Gustavo: menos magenta e
 // um pouco mais frio. A RP pede mais; a R6 Mark II, metade (ainda não testada).
-const CAMERA = { 'Canon EOS RP': [0.9625, 1.03, 0.9925], 'Canon EOS R6m2': [0.98125, 1.015, 0.99625] };
+const CAMERA = { 'Canon EOS RP': [0.975, 1.02, 0.995], 'Canon EOS R6m2': [0.9875, 1.01, 0.9975] };
 
 export function cameraGains(model) {
   // Sem modelo: JPEG do Camera Connect que chegou sem essa informação.

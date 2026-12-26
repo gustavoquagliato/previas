@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runQueue } from '../src/queue.js';
+import { LOOK } from '../src/core/pipeline.js';
 
-const photos = [{ id: 1 }, { id: 2, preview: 'p' }, { id: 3 }, { id: 4 }];
+const photos = [{ id: 1 }, { id: 2, preview: 'p', recipe: { v: LOOK } }, { id: 3 }, { id: 4 }];
 
 test('pula o que já tem prévia, uma por vez, e uma falha não para a fila', async () => {
   const seen = [], progress = [];

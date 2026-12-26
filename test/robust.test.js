@@ -6,6 +6,7 @@ import { latest } from '../src/latest.js';
 import { keepAwake } from '../src/queue.js';
 import { importFiles, importSummary } from '../src/import.js';
 import { toCube } from '../src/core/lut.js';
+import { defaultRecipe } from '../src/core/pipeline.js';
 
 function memory({ fail = () => null } = {}) {
   const data = { jobs: new Map(), photos: new Map(), luts: new Map() };
@@ -34,13 +35,13 @@ const thumb = async () => 'mini';
 test('1: a fila não sobrescreve uma edição feita depois que ela começou', async () => {
   const { store, photo, read } = await setup();
   const renderer = { render: async (p, { recipe }) => ({ blob: recipe.bw ? 'pb' : 'cor', auto: null }) };
-  await store.updatePhoto(photo.id, { recipe: { bw: true }, preview: 'pb' });
+  await store.updatePhoto(photo.id, { recipe: { ...defaultRecipe(), bw: true }, preview: 'pb' });
   await savePreview(store, renderer, photo, { thumb });
   assert.deepEqual([(await read()).preview, (await read()).recipe.bw], ['pb', true]);
 });
 test('1: edição durante a renderização deixa a foto pendente, com a edição', async () => {
   const { store, photo, read } = await setup();
-  const renderer = { render: async () => (await store.updatePhoto(photo.id, { recipe: { bw: true } }), { blob: 'velha', auto: null }) };
+  const renderer = { render: async () => (await store.updatePhoto(photo.id, { recipe: { ...defaultRecipe(), bw: true } }), { blob: 'velha', auto: null }) };
   await savePreview(store, renderer, photo, { thumb });
   assert.deepEqual([(await read()).preview, (await read()).recipe.bw], [undefined, true]);
 });

@@ -6,11 +6,15 @@ import { applyAdjust, applyVignette, applyGrain, gainTables } from './effects.js
 
 const VIGNETTE = { color: -10, bw: -18 };
 
+// Versão do visual padrão: ao mudar cor, auto ou realces, suba o número.
+export const LOOK = 2;
+
 export function defaultRecipe(bw = false) {
   return {
+    v: LOOK,
     bw,
     grain: bw,
-    adjust: { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: -60, shadows: 0 },
+    adjust: { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: -80, shadows: 0 },
     soft: 12,
     mix: { red: { sat: -10, lum: -4 }, orange: { sat: -13, lum: 8 }, yellow: { sat: 0, lum: 20 } },
     auto: { ev: 0, gains: [1, 1, 1] },

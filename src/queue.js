@@ -1,6 +1,8 @@
+import { needsPreview } from './recipes.js';
+
 // Gera as prévias que faltam, uma foto por vez. Retomar é só chamar de novo.
 export async function runQueue(photos, renderOne, onProgress = () => {}) {
-  const pending = photos.filter((p) => !p.preview);
+  const pending = photos.filter(needsPreview);
   const result = { done: 0, failed: [] };
   for (const [i, photo] of pending.entries()) {
     onProgress(i + 1, pending.length);

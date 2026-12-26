@@ -29,6 +29,6 @@ test('mais claro nunca fica mais escuro que o menos claro', () => {
     last = out;
   }
 });
-test('verde: uma vez e meia a correção anterior na RP', () => {
-  assert.deepEqual(cameraGains('Canon EOS RP'), [0.9625, 1.03, 0.9925]);
+test('verde: correção leve na RP', () => {
+  assert.deepEqual(cameraGains('Canon EOS RP'), [0.975, 1.02, 0.995]);
 });

@@ -3,7 +3,7 @@ import { h, ask, imageUrl } from './dom.js';
 import { importFiles, importSummary } from '../import.js';
 import { keepAwake, runQueue } from '../queue.js';
 import { createRenderer, savePreview } from '../render.js';
-import { recipeOf, setBw } from '../recipes.js';
+import { needsPreview, recipeOf, setBw } from '../recipes.js';
 import { deliver } from './deliver.js';
 
 // Geração em andamento: continua mesmo se a tela mudar.
@@ -26,7 +26,7 @@ export async function jobScreen(root, store, id, rerender, notice = '', alive = 
     element.hidden = false;
     element.textContent = text;
   };
-  const pending = photos.filter((p) => !p.preview).length;
+  const pending = photos.filter(needsPreview).length;
   const selected = new Set();
   let selecting = false;
 
@@ -125,7 +125,7 @@ export async function jobScreen(root, store, id, rerender, notice = '', alive = 
       },
     },
     h('img', { src: imageUrl(photo.previewThumb ?? photo.thumb), alt: '', loading: 'lazy' }),
-    !photo.preview && h('span', { className: 'badge' }, 'sem prévia'),
+    needsPreview(photo) && h('span', { className: 'badge' }, 'sem prévia'),
     photo.preview && photo.recipe?.bw && h('span', { className: 'badge' }, 'PB'));
     return tile;
   });

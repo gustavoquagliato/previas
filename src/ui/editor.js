@@ -2,7 +2,8 @@
 // gerada ao sair (ou em "Gerar prévias", se o app fechar antes).
 import { h, ask, imageUrl } from './dom.js';
 import { createRenderer, savePreview } from '../render.js';
-import { copyRecipe, recipeOf, setBw, twinOf } from '../recipes.js';
+import { copyRecipe, needsPreview, recipeOf, setBw, twinOf } from '../recipes.js';
+import { pan, pinch, swipeStep, REST } from '../gestures.js';
 import { defaultRecipe } from '../core/pipeline.js';
 
 let clipboard = null;
@@ -16,6 +17,8 @@ const SLIDERS = [
   ['tint', 'Tom', -100, 100, 1],
 ];
 
+const noPageZoom = (event) => event.preventDefault();
+
 export async function editorScreen(root, store, jobId, photoId, alive = () => true) {
   const photos = await store.listPhotos(jobId);
   if (!alive()) return;
@@ -28,13 +31,20 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
   const renderer = await createRenderer(store);
   if (!alive()) return renderer.close();
   let recipe = recipeOf(photo);
-  let changed = !photo.preview;
+  let changed = needsPreview(photo);
   let shown = '', original = '', running = false, queued = false, holding = false;
-  let side = 1024; // menor enquanto o controle é arrastado
+  let side = 1024; // menor enquanto o controle é arrastado, maior com zoom
+  let view = REST; // zoom e posição
 
   const image = h('img', { className: 'photo', alt: `Foto ${index + 1}`, draggable: false });
   const status = h('p', { className: 'state', role: 'status' });
   const show = () => { image.src = holding && original ? original : shown; };
+  let notice = null;
+  const say = (text) => {
+    status.textContent = text;
+    clearTimeout(notice);
+    notice = setTimeout(() => { status.textContent = `${index + 1} de ${photos.length}`; }, 3000);
+  };
 
   // Uma renderização por vez; mudanças no meio viram só mais uma, a última.
   async function draw() {
@@ -69,9 +79,11 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
     draw();
   };
 
+  const sharp = () => (view.scale > 1.5 ? 2048 : 1024);
+
   async function change(next) {
     recipe = next;
-    side = 1024;
+    side = sharp();
     changed = true;
     try {
       await store.updatePhoto(photo.id, { recipe, preview: null, previewThumb: null });
@@ -95,9 +107,66 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
     }
     show();
   };
-  image.addEventListener('pointerdown', () => hold(true));
-  for (const end of ['pointerup', 'pointerleave', 'pointercancel']) image.addEventListener(end, () => hold(false));
-  image.addEventListener('contextmenu', (event) => event.preventDefault());
+  const stage = h('div', { className: 'stage' }, image, status);
+  const fingers = new Map(); // pointerId → posição em relação ao centro
+  let start = null, timer = null, pinched = false;
+  const at = (event) => {
+    const box = stage.getBoundingClientRect();
+    return { x: event.clientX - box.left - box.width / 2, y: event.clientY - box.top - box.height / 2 };
+  };
+  const area = () => ({ width: stage.clientWidth, height: stage.clientHeight });
+  const zoom = (next) => {
+    view = next;
+    image.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+  };
+  // Com zoom, pede a imagem maior para não borrar.
+  const resolve = () => {
+    if (side === sharp()) return;
+    side = sharp();
+    draw();
+  };
+  const release = () => {
+    clearTimeout(timer);
+    if (holding) hold(false);
+  };
+  stage.addEventListener('pointerdown', (event) => {
+    stage.setPointerCapture(event.pointerId);
+    fingers.set(event.pointerId, at(event));
+    release();
+    if (fingers.size === 1) {
+      start = at(event);
+      pinched = false;
+      timer = setTimeout(() => hold(true), 350); // segurar mostra o original
+    } else pinched = true;
+  });
+  stage.addEventListener('pointermove', (event) => {
+    if (!fingers.has(event.pointerId)) return;
+    const before = [...fingers.values()];
+    const last = fingers.get(event.pointerId), now = at(event);
+    fingers.set(event.pointerId, now);
+    if (Math.hypot(now.x - start.x, now.y - start.y) > 10) clearTimeout(timer);
+    if (fingers.size === 2) zoom(pinch(view, before, [...fingers.values()], area()));
+    else if (fingers.size === 1 && !holding) zoom(pan(view, now.x - last.x, now.y - last.y, area()));
+  });
+  const lift = (event) => {
+    if (!fingers.delete(event.pointerId)) return;
+    const wasHolding = holding;
+    release();
+    if (fingers.size) return;
+    resolve();
+    if (event.type !== 'pointerup' || pinched || wasHolding || view.scale > 1) return;
+    const end = at(event);
+    const step = swipeStep(end.x - start.x, end.y - start.y);
+    if (step && photos[index + step]) go(step);
+  };
+  stage.addEventListener('pointerup', lift);
+  stage.addEventListener('pointercancel', lift);
+  stage.addEventListener('dblclick', () => {
+    zoom(view.scale > 1 ? REST : { scale: 2.5, x: 0, y: 0 });
+    resolve();
+  });
+  stage.addEventListener('contextmenu', (event) => event.preventDefault());
+  document.addEventListener('gesturestart', noPageZoom);
 
   const controls = [];
   const slider = (label, min, max, step, read, write) => {
@@ -130,11 +199,20 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
   controls.push(() => { position.hidden = !recipe.crop; });
   const angle = slider('Girar', -10, 10, 0.5, () => recipe.angle, (v) => ({ ...recipe, angle: v }));
 
-  const paste = h('button', { onclick: () => change(copyRecipe(clipboard, recipe)) }, 'Colar');
+  const paste = h('button', { onclick: () => change(copyRecipe(clipboard, recipe)).then(() => say('Ajustes colados.')) }, 'Colar ajustes');
+  const clean = () => ({ ...defaultRecipe(), auto: recipe.auto });
+  const reset = h('button', { onclick: () => change(clean()).then(() => say('Ajustes desfeitos.')) }, 'Desfazer ajustes');
+  // Sem nada mudado, o botão fica apagado em vez de parecer quebrado.
+  controls.push(() => { reset.disabled = JSON.stringify(recipe, ['bw', 'grain', 'adjust', 'crop', 'angle', 'ratio', 'cx', 'cy', 'exposure', 'contrast', 'temp', 'tint', 'highlights', 'shadows']) === JSON.stringify(clean(), ['bw', 'grain', 'adjust', 'crop', 'angle', 'ratio', 'cx', 'cy', 'exposure', 'contrast', 'temp', 'tint', 'highlights', 'shadows']); });
+  const twinButton = h('button', { onclick: () => keepBoth() });
+  controls.push(() => { twinButton.textContent = recipe.bw ? 'Duplicar colorida' : 'Duplicar em PB'; });
   controls.push(() => { paste.disabled = !clipboard; });
   const refresh = () => controls.forEach((update) => update());
 
+  let leaving = false;
   const leave = async (to) => {
+    if (leaving) return;
+    leaving = true;
     root.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     status.textContent = 'Salvando…';
     try {
@@ -150,7 +228,7 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
     const twin = twinOf(photo, recipe);
     const name = twin.recipe.bw ? 'PB' : 'colorida';
     const result = await store.addPhoto(jobId, twin);
-    status.textContent = result.added ? `Cópia ${name} criada.` : result.reason === 'full' ? 'Armazenamento cheio.' : `Essa cópia ${name} já existe.`;
+    say(result.added ? `Cópia ${name} criada na grade do trabalho.` : result.reason === 'full' ? 'Armazenamento cheio.' : `Essa cópia ${name} já existe.`);
   };
   const remove = async () => {
     if (!(await ask({ title: 'Excluir esta foto?', text: 'O original continua no Fotos.', confirm: 'Excluir', danger: true }))) return;
@@ -164,8 +242,7 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
       h('h1', {}, ''),
       h('button', { className: 'plain', disabled: index === 0, onclick: () => go(-1) }, 'Anterior'),
       h('button', { className: 'plain', disabled: index === photos.length - 1, onclick: () => go(1) }, 'Próxima')),
-    h('div', { className: 'stage' }, image),
-    status,
+    stage,
     h('div', { className: 'panel' },
       h('div', { className: 'chips' },
         toggle('PB', () => recipe.bw, () => setBw(recipe, !recipe.bw)),
@@ -176,16 +253,19 @@ export async function editorScreen(root, store, jobId, photoId, alive = () => tr
       position,
       angle,
       ...adjust,
-      h('div', { className: 'chips' },
-        h('button', { onclick: () => { clipboard = structuredClone(recipe); refresh(); status.textContent = 'Ajustes copiados.'; } }, 'Copiar'),
+      h('h2', { className: 'section' }, 'Esta foto'),
+      h('div', { className: 'two' },
+        h('button', { onclick: () => { clipboard = structuredClone(recipe); refresh(); say('Ajustes copiados. Abra outra foto e toque em Colar.'); } }, 'Copiar ajustes'),
         paste,
-        h('button', { onclick: () => change({ ...defaultRecipe(), auto: recipe.auto }) }, 'Restaurar'),
-        h('button', { onclick: keepBoth }, 'Manter as duas'),
-        h('button', { className: 'danger', onclick: remove }, 'Excluir'))));
+        reset,
+        twinButton,
+        h('button', { className: 'danger wide', onclick: remove }, 'Excluir foto'))));
   refresh();
   draw();
 
   return () => {
+    clearTimeout(timer);
+    document.removeEventListener('gesturestart', noPageZoom);
     renderer.close();
     URL.revokeObjectURL(shown);
     URL.revokeObjectURL(original);

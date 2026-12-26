@@ -40,8 +40,14 @@ dialog menu { display: flex; gap: 8px; }
 dialog menu > * { flex: 1; }
 @media (min-width: 640px) { .grid { grid-template-columns: repeat(6, 1fr); } }
 .stage { position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 1; height: 46dvh; background: #111; display: flex; align-items: center; justify-content: center; }
-.photo { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.state { padding: 8px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+.stage { overflow: hidden; touch-action: none; }
+.photo { pointer-events: none; max-width: 100%; max-height: 100%; object-fit: contain; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.state { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); max-width: 92%; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .65); color: var(--text); font-size: 12px; text-align: center; width: max-content; }
+.panel > :first-child { margin-top: 12px; }
+.section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--raised); font-size: 13px; font-weight: 600; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two > * { padding: 0 8px; font-size: 15px; }
+.two .wide { grid-column: 1 / -1; }
 .panel { display: grid; gap: 12px; padding: 0 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips > * { flex: 1; min-width: 56px; padding: 0 8px; white-space: nowrap; }
