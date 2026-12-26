@@ -26,5 +26,7 @@ test('aceita as duas Canon mesmo sem estrela: o Camera Connect não a envia', ()
   assert.equal(accepts({ model: 'Canon EOS RP', rating: 0 }), true);
   assert.equal(accepts({ model: 'Canon EOS R6m2', rating: 0 }), true);
   assert.equal(accepts({ model: 'iPhone 16 Pro', rating: 5 }), false);
-  assert.equal(accepts({ model: null, rating: 0 }), false);
+  // O JPEG do Camera Connect pode vir sem modelo, mas com a data de captura.
+  assert.equal(accepts({ model: null, rating: 0, takenAt: '2026:12:19 13:06:34' }), true);
+  assert.equal(accepts({ model: null, rating: 0, takenAt: null }), false);
 });

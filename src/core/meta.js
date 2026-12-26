@@ -4,7 +4,9 @@ const latin = new TextDecoder('latin1');
 
 export function accepts(meta) {
   // A estrela não entra no filtro: o JPEG baixado pelo Camera Connect vem sem ela.
-  return CAMERAS.includes(meta.model);
+  // Parte dos JPEGs do Camera Connect vem sem modelo: a data de captura basta.
+  // Print e imagem de WhatsApp não têm nenhum dos dois.
+  return meta.model ? CAMERAS.includes(meta.model) : Boolean(meta.takenAt);
 }
 
 // Diagnóstico para o teste do seletor: o que chegou no arquivo.
