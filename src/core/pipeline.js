@@ -16,12 +16,13 @@ export function defaultRecipe(bw = false) {
   };
 }
 
-export function renderPixels(image, recipe, luts, seed) {
+// step(nome, função) permite medir cada etapa.
+export function renderPixels(image, recipe, luts, seed, step = (name, run) => run()) {
   const kind = recipe.bw ? 'bw' : 'color';
-  applyAuto(image, recipe.auto);
-  applyLut(image, luts[kind]);
-  applyAdjust(image, recipe.adjust);
-  applyVignette(image, VIGNETTE[kind]);
-  if (recipe.grain) applyGrain(image, 28, 30, seed);
+  step('auto', () => applyAuto(image, recipe.auto));
+  step('lut', () => applyLut(image, luts[kind]));
+  step('ajustes', () => applyAdjust(image, recipe.adjust));
+  step('vinheta', () => applyVignette(image, VIGNETTE[kind]));
+  if (recipe.grain) step('grão', () => applyGrain(image, 28, 30, seed));
   return image;
 }

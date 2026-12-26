@@ -18,6 +18,7 @@
 <label>Fotos (até 100) <input id="photos" type="file" accept="image/*" multiple></label>
 <button id="go">Rodar teste</button>
 <p id="status" role="status"></p>
+<p id="detail"></p>
 <p>Segure o dedo numa prévia para salvar no Fotos e comparar. Aparecem as 20 primeiras.</p>
 <div id="previews"></div>
 <script type="module">
@@ -50,6 +51,9 @@
       const recipe = { ...defaultRecipe($('asBw').checked), auto: null };
       if ($('noAuto').checked) recipe.auto = { ev: 0, gains: [1, 1, 1] };
       let firstError = '';
+      const sums = {};
+      const sizes = new Set();
+      $('detail').textContent = '';
       const start = performance.now();
       let failed = 0;
       for (const [i, blob] of photos.entries()) {
@@ -58,6 +62,8 @@
         status.textContent = `Foto ${i + 1} de ${photos.length} · ${seconds.toFixed(0)} s`;
         try {
           const done = await ask({ id: i, blob, recipe, luts, maxSide: 2048, seed: i + 1 });
+          for (const [name, ms] of Object.entries(done.times)) sums[name] = (sums[name] ?? 0) + ms;
+          sizes.add(done.size);
           if (i < 20) {
             const img = new Image();
             img.src = URL.createObjectURL(done.blob);
@@ -73,6 +79,10 @@
       const total = (performance.now() - start) / 1000;
       status.textContent = `${photos.length - failed} prontas, ${failed} com erro. Total ${total.toFixed(1)} s, ${(total / photos.length).toFixed(2)} s por foto.` + (firstError ? ` Primeiro erro: ${firstError}` : '');
       localStorage.removeItem('bench');
+      const ok = photos.length - failed || 1;
+      $('detail').textContent = 'Média por foto: ' +
+        Object.entries(sums).map(([name, ms]) => `${name} ${(ms / ok / 1000).toFixed(2)} s`).join(' · ') +
+        `. Tamanhos: ${[...sizes].join(', ')}.`;
     } catch (error) {
       status.textContent = error.message;
     }

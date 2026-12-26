@@ -23,3 +23,11 @@ test('PB usa a LUT PB e vinheta -18', () => {
   const corner = at(renderPixels(flat(), recipe, { color: black, bw: identity }, 1), 0, 0);
   assert.ok(Math.abs(corner - 128 * 0.82) <= 1);
 });
+test('avisa cada etapa para medir o tempo, sem mudar o resultado', () => {
+  const names = [];
+  const step = (name, run) => { names.push(name); return run(); };
+  const recipe = defaultRecipe(true);
+  const measured = renderPixels(flat(9), recipe, { color: identity, bw: identity }, 1, step);
+  assert.deepEqual(names, ['auto', 'lut', 'ajustes', 'vinheta', 'grão']);
+  assert.deepEqual(measured.data, renderPixels(flat(9), recipe, { color: identity, bw: identity }, 1).data);
+});

@@ -1,6 +1,6 @@
 // Renderiza uma foto fora da interface.
 // Recebe {id, blob, recipe, luts, maxSide, seed}; recipe.auto null = medir agora.
-// Responde {id, blob, auto} ou {id, error}.
+// Responde {id, blob, auto, times, size} ou {id, error}. times em milissegundos.
 import { cropRect, outputSize } from './core/geometry.js';
 import { measure } from './core/auto.js';
 import { renderPixels } from './core/pipeline.js';
@@ -9,7 +9,16 @@ import { renderPixels } from './core/pipeline.js';
 const canvas = new OffscreenCanvas(1, 1);
 
 async function render({ blob, recipe, luts, maxSide = 2048, seed = 1 }) {
+  const times = {};
+  let mark = performance.now();
+  const lap = (name) => {
+    const now = performance.now();
+    times[name] = (times[name] ?? 0) + now - mark;
+    mark = now;
+  };
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const original = `${bitmap.width}×${bitmap.height}`;
+  lap('abrir');
   try {
     const rect = cropRect(bitmap.width, bitmap.height, recipe.crop, recipe.angle);
     const size = outputSize(rect, maxSide);
@@ -23,10 +32,17 @@ async function render({ blob, recipe, luts, maxSide = 2048, seed = 1 }) {
     context.rotate((recipe.angle * Math.PI) / 180);
     context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
     const image = context.getImageData(0, 0, size.width, size.height);
+    lap('reduzir');
     const auto = recipe.auto ?? measure(image);
-    renderPixels(image, { ...recipe, auto }, luts, seed);
+    lap('medir');
+    renderPixels(image, { ...recipe, auto }, luts, seed, (name, run) => {
+      run();
+      lap(name);
+    });
     context.putImageData(image, 0, 0);
-    return { auto, blob: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) };
+    const result = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    lap('salvar');
+    return { auto, blob: result, times, size: original };
   } finally {
     bitmap.close();
   }
