@@ -6,7 +6,7 @@ Ter prévias prontas para o cliente no mesmo dia do trabalho, com poucos toques 
 
 ## Objetivos
 
-- Escolher as fotos da Canon RP e da R6 Mark II (já filtradas por estrela no Camera Connect) e editá-las sozinho: exposição, balanço de branco e preset.
+- Escolher as fotos da Canon RP e da R6 Mark II (marcadas com estrela e tocadas no seletor, que mostra o ★ na miniatura) e editá-las sozinho: exposição, balanço de branco e preset.
 - Meta de qualidade: 16 de cada 20 fotos sem precisar de correção.
 - Entregar JPEG pronto para o WhatsApp.
 
