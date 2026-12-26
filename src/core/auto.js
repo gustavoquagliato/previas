@@ -3,8 +3,8 @@
 // Valores ajustados em 26/12/2026 contra 6 versões finais do Gustavo.
 import { toLinear, applyGains } from './effects.js';
 
-const TARGET = 0.45; // mediana de luminância (sRGB) que se quer
-const CEILING = 230 / 255; // até onde o 95º percentil pode subir
+const TARGET = 0.43; // mediana de luminância (sRGB) que se quer
+const CEILING = 220 / 255; // até onde o 95º percentil pode subir
 const STRENGTH = 0.5; // quanto da dominante medida é corrigida
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
