@@ -1,4 +1,6 @@
 // Ajustes manuais, vinheta e grão. Todas as funções alteram o próprio buffer.
+import { wideBlur, lumaOf } from './blur.js';
+
 export const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 export const toSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
@@ -35,17 +37,37 @@ export function applyGains(image, gains) {
   }
 }
 
+// Realces: comprime os claros olhando a vizinhança, para a renda e o véu
+// manterem o detalhe em vez de virarem uma mancha chapada.
+const HIGHLIGHT_FROM = 140;
+
+function applyHighlights(image, amount) {
+  const { width, height, data } = image;
+  const luma = lumaOf(image);
+  const around = wideBlur(luma, width, height, Math.max(1, Math.round(Math.max(width, height) / 120)));
+  const strength = (amount / 100) * 0.45;
+  for (let i = 0; i < luma.length; i++) {
+    const over = 0.3 * luma[i] + 0.7 * around[i] - HIGHLIGHT_FROM;
+    if (over <= 0) continue;
+    const delta = (strength * over * over) / (255 - HIGHLIGHT_FROM);
+    data[i * 4] += delta;
+    data[i * 4 + 1] += delta;
+    data[i * 4 + 2] += delta;
+  }
+}
+
 export function applyAdjust(image, { exposure, contrast, temp, tint, highlights, shadows }) {
   if (exposure || temp || tint) {
     const e = 2 ** exposure, t = (temp / 100) * 0.15, m = (tint / 100) * 0.15;
     applyGains(image, [e * (1 + t), e * (1 - m), e * (1 - t)]);
   }
-  if (!contrast && !highlights && !shadows) return;
+  if (highlights) applyHighlights(image, highlights);
+  if (!contrast && !shadows) return;
   const px = image.data;
   const k = contrast / 100;
   for (let i = 0; i < px.length; i += 4) {
     const l = luma(px, i);
-    const lift = 0.2 * ((highlights / 100) * l * l + (shadows / 100) * (1 - l) * (1 - l));
+    const lift = 0.2 * (shadows / 100) * (1 - l) * (1 - l);
     for (let c = 0; c < 3; c++) {
       const v = px[i + c] / 255;
       px[i + c] = (v + k * (v * v * (3 - 2 * v) - v) + lift) * 255;

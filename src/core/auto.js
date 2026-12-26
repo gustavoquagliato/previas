@@ -45,7 +45,7 @@ export function measure(image) {
 
 // Desvio de cor de cada câmera em relação às finais do Gustavo: menos magenta e
 // um pouco mais frio. A RP pede mais; a R6 Mark II, metade (ainda não testada).
-const CAMERA = { 'Canon EOS RP': [0.975, 1.02, 0.995], 'Canon EOS R6m2': [0.9875, 1.01, 0.9975] };
+const CAMERA = { 'Canon EOS RP': [0.9625, 1.03, 0.9925], 'Canon EOS R6m2': [0.98125, 1.015, 0.99625] };
 
 export function cameraGains(model) {
   // Sem modelo: JPEG do Camera Connect que chegou sem essa informação.
