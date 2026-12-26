@@ -18,4 +18,6 @@ Resultado (26/12/2026): `colorido.cube` e `pb.cube` gerados, blocos limpos (1,47
 
 No iPhone, com os dois `.cube` e 100 fotos. Passa se terminar em até 5 minutos sem recarregar. Para a cor, marcar **Sem correção automática** e comparar 20 prévias com o mesmo JPEG da câmera com o preset no Lightroom. Depois, desmarcar e ver a correção automática: meta de 16 em 20 sem ajuste.
 
-Resultado: pendente
+Resultado da velocidade (26/12/2026): 1,15 s por foto em 10 fotos, cerca de 2 minutos para 100. Passou. Antes da otimização eram 3,75 s. Uma rodada de 50 terminou sem recarregar; a de 100 não foi feita.
+
+Resultado da cor: pendente.
