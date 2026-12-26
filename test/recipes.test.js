@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyRecipe, recipeOf, setBw } from '../src/recipes.js';
+import { copyRecipe, recipeOf, setBw, twinOf } from '../src/recipes.js';
 import { defaultRecipe } from '../src/core/pipeline.js';
 
 test('copiar leva ajustes, PB e grão; não leva auto, recorte nem giro', () => {
@@ -19,4 +19,11 @@ test('PB liga o grão; voltar ao colorido desliga', () => {
 });
 test('foto sem receita usa o padrão, com auto a medir', () => {
   assert.deepEqual(recipeOf({}), { ...defaultRecipe(), auto: null });
+});
+test('manter as duas cria a outra versão: de PB sai a colorida', () => {
+  const photo = { key: 'a|1|', work: 'w', thumb: 't', model: 'm', source: 'camera', preview: 'p', id: 'x', order: 1 };
+  const fromColor = twinOf(photo, defaultRecipe());
+  assert.deepEqual([fromColor.key, fromColor.recipe.bw, fromColor.preview, fromColor.id], ['a|1||pb', true, undefined, undefined]);
+  const fromBw = twinOf(photo, defaultRecipe(true));
+  assert.deepEqual([fromBw.key, fromBw.recipe.bw, fromBw.recipe.grain], ['a|1||cor', false, false]);
 });

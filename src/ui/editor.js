@@ -2,7 +2,7 @@
 // gerada ao sair (ou em "Gerar prévias", se o app fechar antes).
 import { h, ask, imageUrl } from './dom.js';
 import { createRenderer, savePreview } from '../render.js';
-import { copyRecipe, recipeOf, setBw } from '../recipes.js';
+import { copyRecipe, recipeOf, setBw, twinOf } from '../recipes.js';
 import { defaultRecipe } from '../core/pipeline.js';
 
 let clipboard = null;
@@ -70,8 +70,12 @@ export async function editorScreen(root, store, jobId, photoId) {
   const hold = async (on) => {
     holding = on;
     if (on && !original) {
-      const result = await renderer.render(photo, { recipe, maxSide: 1024, raw: true });
-      original = URL.createObjectURL(result.blob);
+      try {
+        const result = await renderer.render(photo, { recipe, maxSide: 1024, raw: true });
+        original = URL.createObjectURL(result.blob);
+      } catch {
+        // Sem o original, continua mostrando a editada.
+      }
     }
     show();
   };
@@ -124,11 +128,10 @@ export async function editorScreen(root, store, jobId, photoId) {
   const go = (step) => leave(`job/${jobId}/${photos[index + step].id}`);
 
   const keepBoth = async () => {
-    const result = await store.addPhoto(jobId, {
-      key: `${photo.key}|pb`, model: photo.model, source: photo.source, work: photo.work, thumb: photo.thumb,
-      recipe: setBw(recipe, true),
-    });
-    status.textContent = result.added ? 'Cópia em PB criada.' : result.reason === 'full' ? 'Armazenamento cheio.' : 'Essa cópia em PB já existe.';
+    const twin = twinOf(photo, recipe);
+    const name = twin.recipe.bw ? 'PB' : 'colorida';
+    const result = await store.addPhoto(jobId, twin);
+    status.textContent = result.added ? `Cópia ${name} criada.` : result.reason === 'full' ? 'Armazenamento cheio.' : `Essa cópia ${name} já existe.`;
   };
   const remove = async () => {
     if (!(await ask({ title: 'Excluir esta foto?', text: 'O original continua no Fotos.', confirm: 'Excluir', danger: true }))) return;

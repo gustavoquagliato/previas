@@ -44,7 +44,7 @@ dialog menu > * { flex: 1; }
 .state { padding: 8px 12px; text-align: center; color: var(--muted); font-size: 13px; }
 .panel { display: grid; gap: 12px; padding: 0 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips > * { flex: 1; min-width: 64px; padding: 0 10px; white-space: nowrap; }
+.chips > * { flex: 1; min-width: 56px; padding: 0 8px; white-space: nowrap; }
 [aria-pressed=true] { background: var(--accent); color: #fff; }
 .slider { display: grid; grid-template-columns: 1fr auto; font-size: 14px; }
 .slider[hidden] { display: none; }
