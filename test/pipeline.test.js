@@ -14,7 +14,7 @@ test('grão começa ligado só na PB', () => {
 });
 test('padrão: realces um pouco baixos e suavidade ligada', () => {
   assert.equal(defaultRecipe().adjust.highlights, -25);
-  assert.equal(defaultRecipe().soft, 60);
+  assert.equal(defaultRecipe().soft, 12);
 });
 const neutral = (bw) => ({ ...defaultRecipe(bw), adjust: { ...defaultRecipe().adjust, highlights: 0 } });
 test('LUT identidade e receita neutra não mudam o centro; vinheta -10 no canto', () => {

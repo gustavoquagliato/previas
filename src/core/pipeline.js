@@ -10,7 +10,7 @@ export function defaultRecipe(bw = false) {
     bw,
     grain: bw,
     adjust: { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: -25, shadows: 0 },
-    soft: 60,
+    soft: 12,
     auto: { ev: 0, gains: [1, 1, 1] },
     crop: null,
     angle: 0,

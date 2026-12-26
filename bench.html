@@ -24,6 +24,7 @@
 <script type="module">
   import { parseCube } from './src/core/lut.js';
   import { defaultRecipe } from './src/core/pipeline.js';
+  import { readMeta } from './src/core/meta.js';
 
   const $ = (id) => document.getElementById(id);
   const status = $('status');
@@ -61,7 +62,8 @@
         const seconds = (performance.now() - start) / 1000;
         status.textContent = `Foto ${i + 1} de ${photos.length} · ${seconds.toFixed(0)} s`;
         try {
-          const done = await ask({ id: i, blob, recipe, luts, maxSide: 2048, seed: i + 1 });
+          const { model } = readMeta(await blob.arrayBuffer());
+          const done = await ask({ id: i, blob, recipe, luts, maxSide: 2048, seed: i + 1, model });
           for (const [name, ms] of Object.entries(done.times)) sums[name] = (sums[name] ?? 0) + ms;
           sizes.add(done.size);
           if (i < 20) {
