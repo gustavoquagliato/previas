@@ -20,4 +20,4 @@ No iPhone, com os dois `.cube` e 100 fotos. Passa se terminar em até 5 minutos 
 
 Resultado da velocidade (26/12/2026): 1,15 s por foto em 10 fotos, cerca de 2 minutos para 100. Passou. Antes da otimização eram 3,75 s. Uma rodada de 50 terminou sem recarregar; a de 100 não foi feita.
 
-Resultado da cor: pendente.
+Resultado da cor (26/12/2026, 6 fotos): o app sem correção automática difere 2,7 a 3,9 níveis (de 255) do preset no Lightroom sobre o mesmo JPEG. A correção automática bateu no limite de +1 ponto em 5 das 6 e deixou a foto 2 clara demais; falta o julgamento do Gustavo. As 6 fotos de câmera (1920×1280) vieram sem fabricante e modelo: confirmar como foram baixadas.
