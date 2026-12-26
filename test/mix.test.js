@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { mixColor, mixLut } from '../src/core/mix.js';
 import { defaultRecipe } from '../src/core/pipeline.js';
 
-const mix = { red: { sat: -10, lum: -10 }, orange: { sat: -6, lum: 5 } };
+const mix = { red: { sat: -10, lum: -4 }, orange: { sat: -13, lum: 8 }, yellow: { sat: 0, lum: 20 } };
 const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const spread = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
 
-test('receita padrão traz os valores do Gustavo', () => {
+test('receita padrão traz a correção medida nas finais', () => {
   assert.deepEqual(defaultRecipe().mix, mix);
 });
 test('vermelho perde saturação e luminância', () => {
@@ -19,6 +19,11 @@ test('laranja perde saturação e ganha luminância', () => {
   const out = mixColor([0.8, 0.5, 0.2], mix);
   assert.ok(spread(out) < spread([0.8, 0.5, 0.2]));
   assert.ok(luma(out) > luma([0.8, 0.5, 0.2]));
+});
+test('amarelo ganha luminância sem perder saturação', () => {
+  const before = [0.7, 0.7, 0.2], out = mixColor(before, mix);
+  assert.ok(luma(out) > luma(before) * 1.05);
+  assert.ok(Math.abs(spread(out) - spread(before)) < 0.01);
 });
 test('cinza, verde e azul não mudam', () => {
   for (const color of [[0.5, 0.5, 0.5], [0.2, 0.7, 0.2], [0.2, 0.3, 0.8]])

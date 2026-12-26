@@ -62,7 +62,7 @@ Câmera: RAW+JPEG, estilo Neutro, e transferir o JPEG.
 - **Ajustes:** exposição, contraste, balanço de branco, realces e sombras. Copiar e colar entre fotos.
 - **Suavidade:** ligada por padrão (12), para aproximar a pele e a cena das finais. Os realces começam em -60, preservando o detalhe dos brancos. Os dois podem ser ajustados.
 - **Cor por câmera:** a correção automática tira um pouco de magenta e esfria levemente; mais na RP, metade na R6 Mark II.
-- **Vermelho e laranja:** nas coloridas, vermelho com saturação -10 e luminância -10; laranja com saturação -6 e luminância +5.
+- **Correção por cor:** nas coloridas, além do preset, vermelho (saturação -10, luminância -4), laranja (-13, +8) e amarelo (0, +20), medidos em 6 finais.
 - **Antes e depois:** segurar o dedo na foto.
 - **Recorte:** 4:5 e 9:16, e endireitar na mão com uma régua de giro.
 - **Marca d'água:** opcional.

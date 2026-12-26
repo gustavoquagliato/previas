@@ -1,8 +1,9 @@
-// Vermelho e laranja, como no misturador de cores do Lightroom. O ajuste é
-// aplicado na LUT uma única vez, então não custa tempo por foto.
+// Correção por faixa de cor, sobre o preset que já está na LUT: cobre o que
+// ainda difere das finais (o JPEG da câmera parte de cores diferentes do RAW).
+// É aplicada na LUT uma única vez, então não custa tempo por foto.
 
 // Peso de cada faixa: 1 no seu matiz, caindo a zero nos vizinhos (30°).
-const HUES = { red: 0, orange: 30 };
+const HUES = { red: 0, orange: 30, yellow: 60 };
 const weight = (hue, center) => Math.max(0, 1 - Math.abs(((hue - center + 540) % 360) - 180) / 30);
 
 export function mixColor([r, g, b], mix) {

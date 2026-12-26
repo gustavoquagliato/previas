@@ -12,7 +12,7 @@ export function defaultRecipe(bw = false) {
     grain: bw,
     adjust: { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: -60, shadows: 0 },
     soft: 12,
-    mix: { red: { sat: -10, lum: -10 }, orange: { sat: -6, lum: 5 } },
+    mix: { red: { sat: -10, lum: -4 }, orange: { sat: -13, lum: 8 }, yellow: { sat: 0, lum: 20 } },
     auto: { ev: 0, gains: [1, 1, 1] },
     crop: null,
     angle: 0,
